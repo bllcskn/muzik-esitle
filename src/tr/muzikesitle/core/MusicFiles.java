@@ -1,0 +1,86 @@
+package tr.muzikesitle.core;
+
+import java.io.File;
+import java.io.IOException;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** Müzik klasörünü tarar. Yalnızca okur, hiçbir şeyi değiştirmez. */
+public final class MusicFiles {
+
+    public static final class Entry {
+        public final String path; // Music klasörüne göre, "/" ile ayrılmış
+        public final long size;
+        public final long modified;
+
+        public Entry(String path, long size, long modified) {
+            this.path = path;
+            this.size = size;
+            this.modified = modified;
+        }
+
+        String name() {
+            return path.substring(path.lastIndexOf('/') + 1);
+        }
+    }
+
+    private static final Set<String> AUDIO = new HashSet<>(Arrays.asList(
+            "mp3", "flac", "m4a", "m4b", "aac", "ogg", "oga", "opus", "wav", "wma",
+            "alac", "aif", "aiff", "ape", "wv", "dsf", "dff", "mka", "mp2"));
+
+    private MusicFiles() {}
+
+    public static boolean isAudio(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot > 0 && !name.startsWith(".")
+                && AUDIO.contains(name.substring(dot + 1).toLowerCase(Locale.ROOT));
+    }
+
+    public static List<Entry> scan(File root) throws IOException {
+        List<Entry> out = new ArrayList<>();
+        if (root.exists()) walk(root, "", out);
+        return out;
+    }
+
+    private static void walk(File dir, String prefix, List<Entry> out) throws IOException {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            if (prefix.isEmpty()) throw new IOException("Müzik klasörü okunamadı");
+            return;
+        }
+        Arrays.sort(children);
+        for (File f : children) {
+            String name = f.getName();
+            if (name.startsWith(".")) continue;
+            if (f.isDirectory()) {
+                walk(f, prefix + name + "/", out);
+            } else if (isAudio(name) && f.length() > 0) {
+                out.add(new Entry(prefix + name, f.length(), f.lastModified()));
+            }
+        }
+    }
+
+    /** Büyük/küçük harf ve "ş" gibi harflerin farklı kodlanması aynı dosyayı farklı göstermesin. */
+    static String key(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+    }
+
+    /** Karşı taraftan gelen yolun Music klasörünün dışına çıkmasını engeller. */
+    static File resolve(File root, String path) throws IOException {
+        if (path.isEmpty() || path.startsWith("/") || path.indexOf('\0') >= 0 || path.indexOf('\\') >= 0)
+            throw new IOException("Geçersiz yol");
+        for (String part : path.split("/", -1)) {
+            if (part.isEmpty() || part.startsWith(".")) throw new IOException("Geçersiz yol");
+        }
+        if (!isAudio(path.substring(path.lastIndexOf('/') + 1))) throw new IOException("Müzik dosyası değil");
+        File f = new File(root, path);
+        if (!f.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator))
+            throw new IOException("Geçersiz yol");
+        return f;
+    }
+}
