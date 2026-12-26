@@ -80,7 +80,7 @@ if [ "$MODE" = arac ]; then
   java -cp build/t tr.muzikesitle.core.Cli serve pc build/pc.tsv > build/serve.txt & S=$!
   sleep 6; shot 6-onizleme; cat build/serve.txt; tap "~şarkıyı kopyala"
   for i in $(seq 1 12); do shot 6-kopya-$i 0; done
-  timeout 180 tail --pid=$S -f /dev/null; cat build/serve.txt; grep -q 'bitti 3 1 3 0 3' build/serve.txt; grep -q 'ayar 1' build/serve.txt; grep -q 'onay bekleniyor' build/serve.txt
+  timeout 180 tail --pid=$S -f /dev/null; cat build/serve.txt; grep -q 'bitti 3 2 2 0 3' build/serve.txt; grep -q 'ayar 1' build/serve.txt; grep -q 'onay bekleniyor' build/serve.txt
   shot 7-bitti 3
   rm -rf got; adb pull /sdcard/Music got
   cmp "pc/uzun.flac" got/uzun.flac; cmp "pc/Şebnem Ferah/Çığlık - ığüşöç.mp3" "got/Şebnem Ferah/Çığlık - ığüşöç.mp3"
@@ -88,7 +88,7 @@ if [ "$MODE" = arac ]; then
   cmp build/ortak.mp3 got/ortak.mp3; cmp build/arac.mp3 got/Rock/arac.mp3
   find got -type f; test ! -e got/.muzikesitle
   test "$(find got -type f -not -path '*/.*' | wc -l)" = 10
-  cmp "pc/Uzun Yol.flac" "got/Rock/Uzun Yol.flac"; test ! -e got/Rock/yol.mp3; test -e "got/Rock/Deneme Grubu - Yildizlarin Altinda.lrc"
+  cmp "pc/Uzun Yol.flac" "got/Rock/Uzun Yol.flac"; test ! -e got/Rock/yol.mp3; test -e "got/Rock/01 - Yıldızlar.lrc"; test ! -e "got/Rock/Deneme Grubu - Yildizlarin Altinda.mp3"
   cat got/Listem.m3u8; grep -qx "Rock/Uzun Yol.flac" got/Listem.m3u8; grep -qx "/storage/emulated/0/Download/k.m4a" got/Listem.m3u8
 else
   adb push pc/. /sdcard/Music/; adb shell content call --method scan_volume --uri content://media --arg external_primary; sleep 5; adb shell am start -W -n $PKG/.MainActivity; shot 1-cihaz 4

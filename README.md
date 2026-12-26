@@ -6,6 +6,7 @@ Telefonundaki müzikleri, hotspot üzerinden aracındaki Android multimedyaya ko
 
 <p>
   <img src="docs/arac.png" alt="Araç ekranı: büyük EŞİTLE düğmesi, klasör ve Wi-Fi kartları" height="330">
+  <img src="docs/onizleme.png" alt="Araç ekranı: kopyalanacak şarkıların işaretlenebilir listesi" height="330">
   <img src="docs/telefon.png" alt="Telefon ekranı: EŞİTLE düğmesi, klasör ve hotspot kartları" height="330">
 </p>
 

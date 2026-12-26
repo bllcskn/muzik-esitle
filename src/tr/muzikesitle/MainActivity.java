@@ -16,7 +16,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,7 +32,9 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.IOException;
 import java.text.Collator;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -547,7 +548,7 @@ public class MainActivity extends Activity {
         sync.addView(shared);
 
         section(app, "Uygulama");
-        app.addView(ui.card(R.drawable.ic_history, "Son eşitlemeler", "Eklenenler ve kopyalanamayanlar", Ui.PANEL,
+        app.addView(ui.card(R.drawable.ic_history, "Son eşitlemeler", "Eklenenler ve hatalar", Ui.PANEL,
                 v -> show(HISTORY)), ui.fill(8));
         app.addView(ui.card(R.drawable.ic_update, "Uygulama güncellemeleri", Updater.state == Updater.AVAILABLE
                 ? "Yeni sürüm hazır: " + Updater.version : "Sürüm " + Updater.installed(this).versionName, Ui.PANEL,
@@ -631,6 +632,8 @@ public class MainActivity extends Activity {
 
         final LinearLayout go = ui.card(R.drawable.ic_check, "", "", Ui.ACCENT, v -> {
             SyncService.choice = new HashSet<>(checked);
+            SyncService.title = "Başlıyor";
+            SyncService.detail = "";
             show(HOME);
         });
         final LinearLayout all = ui.card(R.drawable.ic_check, "", null, Ui.PANEL, null);
@@ -643,7 +646,7 @@ public class MainActivity extends Activity {
             for (Plan.Item i : checked) size += i.song.size;
             goTitle.setText(checked.isEmpty() ? "Hiçbirini kopyalama" : checked.size() + " şarkıyı kopyala");
             goSub.setText(checked.isEmpty() ? "Seçili şarkı yok" : Speed.size(size));
-            allTitle.setText(checked.size() == items.size() ? "Tüm işaretleri kaldır" : "Tümünü işaretle");
+            allTitle.setText(checked.size() == items.size() ? "Hiçbiri" : "Tümü");
         };
         final BaseAdapter adapter = new BaseAdapter() {
             @Override public int getCount() { return items.size(); }
@@ -696,7 +699,7 @@ public class MainActivity extends Activity {
     }
 
     private static String describe(Plan.Item i) {
-        StringBuilder b = new StringBuilder();
+        StringBuilder b = new StringBuilder(i.replaces.isEmpty() ? "" : "Değişecek: ");
         for (MusicFiles.Entry e : i.replaces)
             b.append(Plan.ext(e).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(e.size)).append(" → ");
         b.append(Plan.ext(i.song).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(i.song.size));
@@ -719,7 +722,7 @@ public class MainActivity extends Activity {
         List<Report> reports = new Prefs(this).reports();
         if (reports.isEmpty()) section(list, "Henüz kayıt yok. İlk eşitlemeden sonra burada görünür.");
         for (Report r : reports) {
-            String when = DateUtils.formatDateTime(this, r.time, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME);
+            String when = new SimpleDateFormat("d MMMM, HH:mm", new Locale("tr")).format(new Date(r.time));
             LinearLayout box = ui.column();
             box.setBackground(ui.surface(Ui.PANEL, 18));
             box.setPadding(ui.px(18), ui.px(14), ui.px(18), ui.px(14));
