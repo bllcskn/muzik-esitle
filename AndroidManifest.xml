@@ -3,8 +3,8 @@
      Daha yenisinde multimedyada bulunmayabilecek özel bir ayar ekranı gerekir. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="tr.muzikesitle"
-    android:versionCode="6"
-    android:versionName="1.5">
+    android:versionCode="7"
+    android:versionName="1.6">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29" />
 

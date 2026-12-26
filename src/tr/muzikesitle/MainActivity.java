@@ -30,8 +30,10 @@ import java.io.File;
 import java.io.IOException;
 import java.text.Collator;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import tr.muzikesitle.core.MusicFiles;
 
@@ -53,7 +55,7 @@ public class MainActivity extends Activity {
     private LinearLayout updateAction;
     private int shownUpdate;
 
-    private int hotspotTry;
+    private final Set<ComponentName> hotspotTried = new HashSet<>();
     private ComponentName hotspotOpened; // doğruluğu henüz sorulmamış ekran
 
     private final Runnable refresh = new Runnable() {
@@ -352,8 +354,7 @@ public class MainActivity extends Activity {
                         v -> openHotspot());
         if (!isCar()) netCard.setOnLongClickListener(v -> {
             Hotspot.save(this, null);
-            hotspotTry = 0;
-            openHotspot();
+            listHotspot();
             return true;
         });
         updateCard = ui.card(R.drawable.ic_update, "Uygulama güncellemeleri", "", Ui.PANEL, v -> show(UPDATES));
@@ -439,20 +440,29 @@ public class MainActivity extends Activity {
     private void openHotspot() {
         ComponentName known = Hotspot.saved(this);
         if (known != null && launch(known)) return;
-        List<ComponentName> all = Hotspot.candidates(this);
-        while (hotspotTry < all.size()) {
-            ComponentName n = all.get(hotspotTry);
-            if (launch(n)) {
-                hotspotOpened = n;
-                return;
-            }
-            hotspotTry++;
-        }
-        hotspotTry = 0;
-        StringBuilder names = new StringBuilder("Doğru ekran bulunamadı. Bu listenin görüntüsünü gönder:\n\n");
-        for (ComponentName n : all) names.append(n.flattenToShortString()).append('\n');
-        new AlertDialog.Builder(this).setTitle("Hotspot ekranı").setMessage(names)
-                .setPositiveButton("Tamam", null).show();
+        for (Hotspot.Screen screen : Hotspot.candidates(this)) if (tryHotspot(screen.name)) return;
+        Toast.makeText(this, "Ekran bulunamadı; hotspot'u telefonun ayarlarından aç.", Toast.LENGTH_LONG).show();
+    }
+
+    private boolean tryHotspot(ComponentName n) {
+        if (!launch(n)) return false;
+        hotspotOpened = n;
+        hotspotTried.add(n);
+        return true;
+    }
+
+    /** Uygun olabilecek bütün ayar ekranlarını gösterir; denenenler işaretlidir. */
+    private void listHotspot() {
+        final List<Hotspot.Screen> all = Hotspot.candidates(this);
+        String[] items = new String[all.size()];
+        for (int k = 0; k < items.length; k++)
+            items[k] = (hotspotTried.contains(all.get(k).name) ? "✗ " : "") + all.get(k);
+        new AlertDialog.Builder(this).setTitle("Hangi ekranı açayım?")
+                .setItems(items, (d, w) -> {
+                    if (!tryHotspot(all.get(w).name))
+                        Toast.makeText(this, "Bu ekran açılamadı, başka birini seç.", Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton("Vazgeç", null).show();
     }
 
     private boolean launch(ComponentName n) {
@@ -471,10 +481,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Doğru ekran açıldı mı?")
                 .setMessage("Hotspot'u açıp kapattığın ekran geldiyse bundan sonra hep o açılacak.")
                 .setPositiveButton("Evet", (d, w) -> Hotspot.save(this, opened))
-                .setNegativeButton("Hayır, başkasını dene", (d, w) -> {
-                    hotspotTry++;
-                    openHotspot();
-                }).show();
+                .setNegativeButton("Hayır, listeden seç", (d, w) -> listHotspot()).show();
     }
 
     // ---- 5. Uygulama güncellemeleri ----

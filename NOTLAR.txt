@@ -1,1 +1,0 @@
-Hotspot kartı artık doğru ekranı açıyor ve seçimini hatırlıyor.

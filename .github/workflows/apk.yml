@@ -40,6 +40,8 @@ jobs:
           if gh release view "v$AD" >/dev/null 2>&1; then echo "v$AD zaten yayında; yeni sürüm için sürüm numarasını artır."; exit 0; fi
           APK="MuzikEsitle-$AD.apk"
           cp MuzikEsitle.apk "$APK"
+          awk -v v="## $AD " 'index($0,"## ")==1{p=index($0" ",v)==1;next} p' CHANGELOG.md | sed '/./,$!d' > NOTLAR.txt
+          test -s NOTLAR.txt || { echo "CHANGELOG.md içinde $AD bölümü yok"; exit 1; }
           jq -n --argjson k "$KOD" --arg a "$AD" --arg f "$APK" --arg s "$(sha256sum "$APK" | cut -d' ' -f1)" --rawfile n NOTLAR.txt \
             '{versionCode:$k,versionName:$a,apk:$f,sha256:$s,notes:($n|rtrimstr("\n"))}' > surum.json
           cat surum.json

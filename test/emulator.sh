@@ -27,7 +27,8 @@ import sys,re
 try: s=open('build/ui.xml',encoding='utf-8').read()
 except Exception: s=''
 for n in re.findall(r'<node[^>]*>',s):
-    if any(re.search(k+'="'+re.escape(sys.argv[1])+'"',n,re.I) for k in('text','content-desc')):
+    q=sys.argv[1]; q='[^"]*'+re.escape(q[1:])+'[^"]*' if q[0]=='~' else re.escape(q)
+    if any(re.search(k+'="'+q+'"',n,re.I) for k in('text','content-desc')):
         a,b,c,d=map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups());print((a+c)//2,(b+d)//2);break
 P
 )
@@ -52,9 +53,8 @@ surum() { # yerel güncelleme sunucusuna bakan deneme derlemesi: kod ad çıktı
   sed -i 's#https://github[^"]*#http://10.0.2.2:8000/#' build/k/src/tr/muzikesitle/Updater.java
   sed -i "s/versionCode=\"[0-9]*\"/versionCode=\"$1\"/; s/versionName=\"[^\"]*\"/versionName=\"$2\"/; s/<application/<application android:usesCleartextTraffic=\"true\"/" build/k/AndroidManifest.xml
   build/k/build.sh >/dev/null; mkdir -p "$(dirname "$3")"; cp build/k/MuzikEsitle.apk "$3"; }
-surum 6 1.5 build/a.apk; surum 99 9.9 build/www/yeni.apk
+surum 7 1.6 build/a.apk; surum 99 9.9 build/www/yeni.apk
 printf '{"versionCode":99,"versionName":"9.9","apk":"yeni.apk","sha256":"%s","notes":"Deneme notu."}' "$(sha256sum build/www/yeni.apk | cut -d' ' -f1)" > build/www/surum.json
-python3 -m http.server 8000 -d build/www >/dev/null 2>&1 &
 adb install -r build/a.apk
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
 adb shell mkdir -p /sdcard/Music/Rock /sdcard/Music/Türkçe /sdcard/Download
@@ -97,8 +97,9 @@ else
   diff -r pc car; shot 7-bitti 3
 fi
 [ "$MODE" = telefon ] && { tap Hotspot; shot 8-hotspot 5; adb shell dumpsys activity activities | grep -m1 -i resumedactivity; adb shell am start -W -n $PKG/.MainActivity; shot 8-soru 3
-  tap "Hayır, başkasını dene"; shot 8-hotspot2 5; adb shell am start -W -n $PKG/.MainActivity; sleep 2; tap Evet; sleep 1
+  tap "Hayır, listeden seç"; shot 8-liste 3; tap "~TetherSettingsActivity"; shot 8-hotspot2 5; adb shell am start -W -n $PKG/.MainActivity; sleep 2; tap Evet; sleep 1
   tap Hotspot; shot 8-hotspot3 4; adb shell am start -W -n $PKG/.MainActivity; sleep 2; }
+python3 -m http.server 8000 -d build/www >/dev/null 2>&1 & sleep 1
 tap "Uygulama güncellemeleri"; shot 9-guncelleme 4
 tap "İndir ve kur"; shot 9-kurulum 6
 DENEME="1 1 1 1" tap Update
