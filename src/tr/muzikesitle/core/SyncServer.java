@@ -15,35 +15,39 @@ import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /** Telefon tarafı: müzik listesini ve istenen dosyaları verir. Telefonda hiçbir şeyi değiştirmez. */
 public final class SyncServer implements Closeable {
     public static final int PORT = 47321;
-    static final int MAGIC = 0x4D5A4532; // "MZE2"
-    private static final int OLD_MAGIC = 0x4D5A4531; // 1.0 ve 1.1
-    static final int CMD_LIST = 1, CMD_BEGIN = 2, CMD_GET = 3, CMD_DONE = 4;
+    static final int MAGIC = 0x4D5A4533; // "MZE3"
+    private static final int OLD_MAGIC_1 = 0x4D5A4531, OLD_MAGIC_2 = 0x4D5A4532; // 1.6 ve öncesi
+    static final int CMD_LIST = 1, CMD_BEGIN = 2, CMD_GET = 3, CMD_DONE = 4, CMD_WAIT = 5;
 
     public interface Listener {
         void onConnected();
         void onOldCar();
-        void onBegin(int newFiles);
-        void onSending(int index, String path);
+        /** Araçta listenin onaylanması bekleniyor. */
+        void onWaiting();
+        void onProgress(int index, int count, String path, long done, long total);
         void onDisconnected();
-        void onDone(int copied, int skipped, int failed);
+        void onDone(Report report);
     }
 
     private final File root;
     private final Library library;
+    private final Options.Store options;
     private final Listener listener;
     private final ServerSocket server;
     private volatile boolean closed;
     private volatile Socket current;
 
-    public SyncServer(File root, Library library, int port, Listener listener) throws IOException {
+    public SyncServer(File root, Library library, Options.Store options, int port, Listener listener) throws IOException {
         this.root = root;
         this.library = library;
+        this.options = options;
         this.listener = listener;
         server = new ServerSocket();
         server.setReuseAddress(true);
@@ -83,13 +87,17 @@ public final class SyncServer implements Closeable {
             DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
             DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream(), 1 << 16));
             int magic = in.readInt();
-            if (magic == OLD_MAGIC) listener.onOldCar();
+            if (magic == OLD_MAGIC_1 || magic == OLD_MAGIC_2) listener.onOldCar();
             if (magic != MAGIC) return;
             out.writeInt(MAGIC);
+            Options mine = options.get(), chosen = Options.newer(mine, Options.read(in));
+            chosen.write(out);
             out.flush();
+            if (!chosen.same(mine)) options.set(chosen);
             greeted = true;
             listener.onConnected();
-            int index = 0;
+            int index = 0, count = 0;
+            long total = 0, done = 0;
             while (!closed) {
                 int cmd = in.readUnsignedByte();
                 if (cmd == CMD_LIST) {
@@ -103,19 +111,36 @@ public final class SyncServer implements Closeable {
                         out.writeUTF(e.artist);
                         out.writeLong(e.duration);
                     }
+                    List<MusicFiles.Entry> extras = chosen.extras ? MusicFiles.extras(root) : new ArrayList<>();
+                    out.writeUTF(root.getPath());
+                    out.writeInt(extras.size());
+                    for (MusicFiles.Entry e : extras) {
+                        out.writeUTF(e.path);
+                        out.writeLong(e.size);
+                        out.writeLong(e.modified);
+                    }
                     out.flush();
                 } else if (cmd == CMD_BEGIN) {
-                    listener.onBegin(in.readInt());
+                    count = in.readInt();
+                    total = in.readLong();
+                    done = 0;
+                    index = 0;
+                } else if (cmd == CMD_WAIT) {
+                    listener.onWaiting();
+                    out.writeByte(1);
+                    out.flush();
                 } else if (cmd == CMD_GET) {
                     String path = in.readUTF();
                     long size = in.readLong(), modified = in.readLong(), offset = in.readLong();
-                    listener.onSending(++index, path);
-                    send(out, path, size, modified, offset);
+                    boolean song = MusicFiles.isAudio(path.substring(path.lastIndexOf('/') + 1));
+                    if (song) index++;
+                    send(out, path, size, modified, offset, song ? new long[]{index, count, done, total} : null);
+                    if (song) done += size;
                 } else if (cmd == CMD_DONE) {
-                    int copied = in.readInt(), skipped = in.readInt(), failed = in.readInt();
+                    Report report = Report.read(in);
                     out.writeByte(1);
                     out.flush();
-                    listener.onDone(copied, skipped, failed);
+                    listener.onDone(report);
                     return;
                 } else {
                     return;
@@ -129,7 +154,7 @@ public final class SyncServer implements Closeable {
         }
     }
 
-    private void send(DataOutputStream out, String path, long size, long modified, long offset) throws IOException {
+    private void send(DataOutputStream out, String path, long size, long modified, long offset, long[] progress) throws IOException {
         RandomAccessFile f = null;
         try {
             try {
@@ -149,12 +174,17 @@ public final class SyncServer implements Closeable {
             }
             out.writeBoolean(true);
             byte[] buf = new byte[1 << 16];
-            long left = size - offset;
+            long left = size - offset, last = 0;
             while (left > 0) {
                 int n = f.read(buf, 0, (int) Math.min(buf.length, left));
                 if (n < 0) throw new EOFException();
                 out.write(buf, 0, n);
                 left -= n;
+                long now = System.nanoTime();
+                if (progress != null && (now - last > 200_000_000L || left == 0)) {
+                    last = now;
+                    listener.onProgress((int) progress[0], (int) progress[1], path, progress[2] + size - left, progress[3]);
+                }
             }
             out.flush();
         } finally {

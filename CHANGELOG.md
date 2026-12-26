@@ -1,5 +1,15 @@
 # Değişiklik günlüğü
 
+## 1.7 (27.12.2026)
+
+- Kopyalamadan önce liste: istemediğin şarkının işaretini kaldırırsın, sonraki eşitlemede de işaretsiz gelir.
+- Sağ üstteki çarktan açılan Ayarlar.
+- Aynı şarkının iki farklı hali için öncelik: araçtakini koru, yüksek kalite veya düşük boyut. Yüksek kalitede araçtaki düşük kaliteli dosya silinip yerine kalitelisi konur.
+- Aktarım hızı ve kalan süre. Telefondaki yüzde artık veri miktarına göre ilerliyor.
+- Son eşitlemeler: eklenenler, değişenler ve kopyalanamayanların nedeni.
+- Çalma listeleri, şarkı sözleri ve albüm kapakları da kopyalanıyor.
+- Telefonda da araçta da 1.7 kurulu olmalı; eski sürümlerle birlikte çalışmaz.
+
 ## 1.6 (27.12.2026)
 
 - Hotspot kartı, ekranı telefonda görünen başlığından buluyor; bulamazsa listeden seçtiriyor.

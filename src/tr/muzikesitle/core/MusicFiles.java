@@ -55,13 +55,41 @@ public final class MusicFiles {
                 && AUDIO.contains(name.substring(dot + 1).toLowerCase(Locale.ROOT));
     }
 
+    private static final Set<String> COVERS = new HashSet<>(Arrays.asList("cover", "folder", "front", "album", "albumart", "kapak"));
+
+    static boolean isPlaylist(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        return !n.startsWith(".") && (n.endsWith(".m3u") || n.endsWith(".m3u8"));
+    }
+
+    static boolean isLyrics(String name) {
+        return !name.startsWith(".") && name.toLowerCase(Locale.ROOT).endsWith(".lrc");
+    }
+
+    static boolean isCover(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        int dot = n.lastIndexOf('.');
+        return dot > 0 && COVERS.contains(n.substring(0, dot)) && n.substring(dot).matches("\\.(jpe?g|png)");
+    }
+
+    static boolean isExtra(String name) {
+        return isPlaylist(name) || isLyrics(name) || isCover(name);
+    }
+
     public static List<Entry> scan(File root) throws IOException {
         List<Entry> out = new ArrayList<>();
-        if (root.exists()) walk(root, "", out);
+        if (root.exists()) walk(root, "", out, false);
         return out;
     }
 
-    private static void walk(File dir, String prefix, List<Entry> out) throws IOException {
+    /** Çalma listeleri, şarkı sözleri ve kapaklar. */
+    static List<Entry> extras(File root) throws IOException {
+        List<Entry> out = new ArrayList<>();
+        if (root.exists()) walk(root, "", out, true);
+        return out;
+    }
+
+    private static void walk(File dir, String prefix, List<Entry> out, boolean extras) throws IOException {
         File[] children = dir.listFiles();
         if (children == null) {
             if (prefix.isEmpty()) throw new IOException("Müzik klasörü okunamadı");
@@ -74,8 +102,8 @@ public final class MusicFiles {
             // Depolama kökü seçilirse uygulamaların kendi ses dosyaları karışmasın.
             if (prefix.isEmpty() && name.equals("Android")) continue;
             if (f.isDirectory()) {
-                walk(f, prefix + name + "/", out);
-            } else if (isAudio(name) && f.length() > 0) {
+                walk(f, prefix + name + "/", out, extras);
+            } else if ((extras ? isExtra(name) : isAudio(name)) && f.length() > 0) {
                 out.add(new Entry(prefix + name, f.length(), f.lastModified()));
             }
         }
@@ -93,7 +121,8 @@ public final class MusicFiles {
         for (String part : path.split("/", -1)) {
             if (part.isEmpty() || part.startsWith(".")) throw new IOException("Geçersiz yol");
         }
-        if (!isAudio(path.substring(path.lastIndexOf('/') + 1))) throw new IOException("Müzik dosyası değil");
+        String name = path.substring(path.lastIndexOf('/') + 1);
+        if (!isAudio(name) && !isExtra(name)) throw new IOException("Müzik dosyası değil");
         File f = new File(root, path);
         if (!f.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator))
             throw new IOException("Geçersiz yol");

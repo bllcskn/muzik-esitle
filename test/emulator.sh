@@ -40,20 +40,22 @@ P
 }
 rm -rf pc; mkdir -p "pc/Şebnem Ferah"
 head -c 9000000 /dev/urandom > "pc/Şebnem Ferah/Çığlık - ığüşöç.mp3"
-head -c 180000000 /dev/urandom > "pc/uzun.flac"; head -c 5000 /dev/urandom > pc/ortak.mp3
+head -c 180000000 /dev/urandom > "pc/uzun.flac"; head -c 5000 /dev/urandom > pc/ortak.mp3; head -c 700 /dev/urandom > "pc/Şebnem Ferah/cover.jpg"; echo "[00:01.00]söz" > "pc/01 - Yıldızlar.lrc"
 ses() { # dosya süre kalite parça sanatçı
   ffmpeg -v error -y -f lavfi -i "sine=frequency=440:duration=$2" -b:a "$3" -metadata title="$4" -metadata artist="$5" "$1" </dev/null; }
 ses "pc/01 - Yıldızlar.mp3" 60 192k "Yıldızların Altında" "Deneme Grubu"
 ses "pc/konser.mp3" 80 128k "Yıldızların Altında" "Deneme Grubu"
 ses "pc/baska ad.mp3" 70 192k "Kırmızı Araba" "Deneme Grubu"
-printf '01 - Yıldızlar.mp3\tYıldızların Altında\tDeneme Grubu\t60000\nkonser.mp3\tYıldızların Altında\tDeneme Grubu\t80000\nbaska ad.mp3\tKırmızı Araba\tDeneme Grubu\t70000\n' > build/pc.tsv
+ffmpeg -v error -y -f lavfi -i sine=frequency=300:duration=50 -metadata title='Uzun Yol' -metadata artist='Deneme Grubu' 'pc/Uzun Yol.flac' </dev/null
+printf '#EXTM3U\n/storage/emulated/0/Music/baska ad.mp3\nkonser.mp3\nUzun Yol.flac\n' > pc/Listem.m3u8
+printf '01 - Yıldızlar.mp3\tYıldızların Altında\tDeneme Grubu\t60000\nkonser.mp3\tYıldızların Altında\tDeneme Grubu\t80000\nbaska ad.mp3\tKırmızı Araba\tDeneme Grubu\t70000\nUzun Yol.flac\tUzun Yol\tDeneme Grubu\t50000\n' > build/pc.tsv
 
 surum() { # yerel güncelleme sunucusuna bakan deneme derlemesi: kod ad çıktı
   rm -rf build/k; mkdir -p build/k; cp -r src res AndroidManifest.xml build.sh imza.jks build/k/
   sed -i 's#https://github[^"]*#http://10.0.2.2:8000/#' build/k/src/tr/muzikesitle/Updater.java
   sed -i "s/versionCode=\"[0-9]*\"/versionCode=\"$1\"/; s/versionName=\"[^\"]*\"/versionName=\"$2\"/; s/<application/<application android:usesCleartextTraffic=\"true\"/" build/k/AndroidManifest.xml
   build/k/build.sh >/dev/null; mkdir -p "$(dirname "$3")"; cp build/k/MuzikEsitle.apk "$3"; }
-surum 7 1.6 build/a.apk; surum 99 9.9 build/www/yeni.apk
+surum 8 1.7 build/a.apk; surum 99 9.9 build/www/yeni.apk
 printf '{"versionCode":99,"versionName":"9.9","apk":"yeni.apk","sha256":"%s","notes":"Deneme notu."}' "$(sha256sum build/www/yeni.apk | cut -d' ' -f1)" > build/www/surum.json
 adb install -r build/a.apk
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
@@ -62,6 +64,7 @@ if [ "$MODE" = arac ]; then
   head -c 777 /dev/urandom > build/ortak.mp3; adb push build/ortak.mp3 /sdcard/Music/ortak.mp3
   head -c 555 /dev/urandom > build/arac.mp3; adb push build/arac.mp3 /sdcard/Music/Rock/arac.mp3
   ses "build/Deneme Grubu - Yildizlarin Altinda.mp3" 60 96k "" ""; adb push "build/Deneme Grubu - Yildizlarin Altinda.mp3" /sdcard/Music/Rock/
+  ses build/yol.mp3 50 96k "Uzun Yol" "Deneme Grubu"; adb push build/yol.mp3 /sdcard/Music/Rock/
   ses build/k.m4a 70 96k "Kırmızı Araba" "Deneme Grubu"; adb push build/k.m4a /sdcard/Download/k.m4a
   adb shell content call --method scan_volume --uri content://media --arg external_primary; sleep 5
   adb shell content query --uri content://media/external/audio/media --projection _data:title:artist:duration || true
@@ -73,16 +76,20 @@ if [ "$MODE" = arac ]; then
   adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity; shot 3-klasor 4
   tap "Üst klasör"; shot 4-ust
   tap "Music"; tap "Bu klasörü seç"; shot 5-bekliyor 4
+  tap Ayarlar; tap "Yüksek kalite"; shot 5-ayarlar; tap Geri
   java -cp build/t tr.muzikesitle.core.Cli serve pc build/pc.tsv > build/serve.txt & S=$!
+  sleep 6; shot 6-onizleme; cat build/serve.txt; tap "~şarkıyı kopyala"
   for i in $(seq 1 12); do shot 6-kopya-$i 0; done
-  timeout 180 tail --pid=$S -f /dev/null; cat build/serve.txt; grep -q 'bitti 3 3 0' build/serve.txt
+  timeout 180 tail --pid=$S -f /dev/null; cat build/serve.txt; grep -q 'bitti 3 1 3 0 3' build/serve.txt; grep -q 'ayar 1' build/serve.txt; grep -q 'onay bekleniyor' build/serve.txt
   shot 7-bitti 3
   rm -rf got; adb pull /sdcard/Music got
   cmp "pc/uzun.flac" got/uzun.flac; cmp "pc/Şebnem Ferah/Çığlık - ığüşöç.mp3" "got/Şebnem Ferah/Çığlık - ığüşöç.mp3"
   cmp pc/konser.mp3 got/konser.mp3
   cmp build/ortak.mp3 got/ortak.mp3; cmp build/arac.mp3 got/Rock/arac.mp3
   find got -type f; test ! -e got/.muzikesitle
-  test "$(find got -type f -not -path '*/.*' | wc -l)" = 6
+  test "$(find got -type f -not -path '*/.*' | wc -l)" = 10
+  cmp "pc/Uzun Yol.flac" "got/Rock/Uzun Yol.flac"; test ! -e got/Rock/yol.mp3; test -e "got/Rock/Deneme Grubu - Yildizlarin Altinda.lrc"
+  cat got/Listem.m3u8; grep -qx "Rock/Uzun Yol.flac" got/Listem.m3u8; grep -qx "/storage/emulated/0/Download/k.m4a" got/Listem.m3u8
 else
   adb push pc/. /sdcard/Music/; adb shell content call --method scan_volume --uri content://media --arg external_primary; sleep 5; adb shell am start -W -n $PKG/.MainActivity; shot 1-cihaz 4
   tap "Telefon"; shot 2-izin 4
@@ -93,14 +100,14 @@ else
   adb forward tcp:47321 tcp:47321; rm -rf car; mkdir car; cp pc/ortak.mp3 car/
   java -cp build/t tr.muzikesitle.core.Cli pull car > build/pull.txt & S=$!
   for i in 1 2 3 4 5 6; do shot 6-gonder-$i 0; done
-  wait $S; cat build/pull.txt; grep -q 'bitti 5 1 0' build/pull.txt
-  diff -r pc car; shot 7-bitti 3
+  wait $S; cat build/pull.txt; grep -q 'bitti 6 0 1 0 3' build/pull.txt; grep -qx 'baska ad.mp3' car/Listem.m3u8
+  diff -r -x Listem.m3u8 pc car; shot 7-bitti 3
 fi
 [ "$MODE" = telefon ] && { tap Hotspot; shot 8-hotspot 5; adb shell dumpsys activity activities | grep -m1 -i resumedactivity; adb shell am start -W -n $PKG/.MainActivity; shot 8-soru 3
   tap "Hayır, listeden seç"; shot 8-liste 3; tap "~TetherSettingsActivity"; shot 8-hotspot2 5; adb shell am start -W -n $PKG/.MainActivity; sleep 2; tap Evet; sleep 1
   tap Hotspot; shot 8-hotspot3 4; adb shell am start -W -n $PKG/.MainActivity; sleep 2; }
 python3 -m http.server 8000 -d build/www >/dev/null 2>&1 & sleep 1
-tap "Uygulama güncellemeleri"; shot 9-guncelleme 4
+tap Ayarlar; shot 9-ayarlar; tap "Son eşitlemeler"; tap "~eklendi"; shot 9-gecmis; tap Geri; tap "Uygulama güncellemeleri"; shot 9-guncelleme 4
 tap "İndir ve kur"; shot 9-kurulum 6
 DENEME="1 1 1 1" tap Update
 sleep 12; adb shell dumpsys package $PKG | grep -m1 versionCode | tee build/v.txt; grep -q versionCode=99 build/v.txt

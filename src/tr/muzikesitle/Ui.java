@@ -19,7 +19,8 @@ import android.widget.TextView;
 final class Ui {
     static final int BG = Color.rgb(13, 15, 18), PANEL = Color.rgb(27, 31, 38), PANEL_2 = Color.rgb(44, 50, 60),
             FG = Color.rgb(244, 244, 242), MUTED = Color.rgb(168, 174, 184),
-            ACCENT = Color.rgb(214, 38, 60), ACCENT_DARK = Color.rgb(146, 18, 38), GREEN = Color.rgb(72, 187, 120);
+            ACCENT = Color.rgb(214, 38, 60), ACCENT_DARK = Color.rgb(146, 18, 38), GREEN = Color.rgb(72, 187, 120),
+            ACCENT_SOFT = Color.rgb(255, 128, 142);
 
     final Activity a;
     final boolean car;
@@ -94,6 +95,7 @@ final class Ui {
         TextView t = text(title, car ? (title.length() > 20 ? 18 : 23) : 17, FG, true);
         t.setMaxLines(1);
         t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setTag("title");
         texts.addView(t);
         if (sub != null) {
             TextView s = text(sub, car ? 17 : 14, color == ACCENT ? FG : MUTED, false);
@@ -107,6 +109,58 @@ final class Ui {
         r.setOnClickListener(click);
         r.setFocusable(true);
         return r;
+    }
+
+    /** İşaretlenebilir satır. */
+    LinearLayout choice(String title, String sub, boolean on, View.OnClickListener click) {
+        LinearLayout r = row();
+        r.setMinimumHeight(px(car ? 84 : 68));
+        r.setPadding(px(16), px(10), px(16), px(10));
+        ImageView mark = icon(R.drawable.ic_check, FG, car ? 42 : 28);
+        int pad = px(car ? 8 : 5);
+        mark.setPadding(pad, pad, pad, pad);
+        mark.setTag("mark");
+        r.addView(mark);
+        LinearLayout texts = column();
+        texts.setPadding(px(16), 0, 0, 0);
+        TextView t = text("", car ? 21 : 17, FG, true), s = text("", car ? 16 : 14, MUTED, false);
+        t.setTag("title");
+        t.setMaxLines(1);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        s.setTag("sub");
+        s.setMaxLines(2);
+        s.setEllipsize(TextUtils.TruncateAt.END);
+        texts.addView(t);
+        texts.addView(s);
+        r.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        setChoice(r, title, sub, on);
+        if (click != null) {
+            r.setOnClickListener(click);
+            r.setFocusable(true);
+        }
+        return r;
+    }
+
+    void setChoice(View r, String title, String sub, boolean on) {
+        GradientDrawable box = new GradientDrawable();
+        box.setColor(PANEL);
+        box.setCornerRadius(px(18));
+        if (on) box.setStroke(px(2), ACCENT);
+        r.setBackground(new RippleDrawable(ColorStateList.valueOf(Color.argb(60, 255, 255, 255)), box, null));
+        ImageView mark = r.findViewWithTag("mark");
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(on ? ACCENT : Color.TRANSPARENT);
+        dot.setStroke(px(2), on ? ACCENT : MUTED);
+        mark.setBackground(dot);
+        mark.setImageAlpha(on ? 255 : 0);
+        ((TextView) r.findViewWithTag("title")).setText(title);
+        ((TextView) r.findViewWithTag("sub")).setText(sub);
+        r.setSelected(on);
+    }
+
+    LinearLayout toggle(String title, String sub, boolean on, View.OnClickListener click) {
+        return choice(title, sub, on, click);
     }
 
     LinearLayout.LayoutParams fill(float top) {

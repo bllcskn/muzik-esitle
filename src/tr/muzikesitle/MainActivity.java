@@ -16,12 +16,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -36,9 +40,12 @@ import java.util.Locale;
 import java.util.Set;
 
 import tr.muzikesitle.core.MusicFiles;
+import tr.muzikesitle.core.Options;
+import tr.muzikesitle.core.Plan;
+import tr.muzikesitle.core.Report;
 
 public class MainActivity extends Activity {
-    private static final int ROLE = 0, PERMISSION = 1, PICKER = 2, HOME = 3, UPDATES = 4;
+    private static final int ROLE = 0, PERMISSION = 1, PICKER = 2, HOME = 3, UPDATES = 4, SETTINGS = 5, PREVIEW = 6, HISTORY = 7;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
@@ -50,7 +57,9 @@ public class MainActivity extends Activity {
     private TextView title, detail, songCount;
     private boolean wasRunning;
 
-    private LinearLayout updateCard;
+    private TextView updateBadge;
+    private Set<Plan.Item> checked; // önizlemede işaretli olanlar
+    private Plan checkedPlan;
     private TextView updateTitle, updateDetail;
     private LinearLayout updateAction;
     private int shownUpdate;
@@ -99,6 +108,9 @@ public class MainActivity extends Activity {
         else if (s == PERMISSION) buildPermission();
         else if (s == PICKER) buildPicker();
         else if (s == UPDATES) buildUpdates();
+        else if (s == SETTINGS) buildSettings();
+        else if (s == PREVIEW) buildPreview();
+        else if (s == HISTORY) buildHistory();
         else buildHome();
     }
 
@@ -357,38 +369,47 @@ public class MainActivity extends Activity {
             listHotspot();
             return true;
         });
-        updateCard = ui.card(R.drawable.ic_update, "Uygulama güncellemeleri", "", Ui.PANEL, v -> show(UPDATES));
-
-        TextView role = ui.text(isCar() ? "Araç multimedyası · değiştir" : "Telefon · değiştir", 14, Ui.MUTED, false);
-        role.setGravity(Gravity.CENTER);
-        role.setPadding(ui.px(12), ui.px(14), ui.px(12), ui.px(14));
-        role.setOnClickListener(v -> { if (!busy()) show(ROLE); });
+        ImageView gear = ui.icon(R.drawable.ic_settings, Ui.FG, ui.car ? 68 : 48);
+        int gearPad = ui.px(ui.car ? 13 : 11);
+        gear.setPadding(gearPad, gearPad, gearPad, gearPad);
+        gear.setBackground(ui.surface(Ui.PANEL, ui.car ? 34 : 24));
+        gear.setContentDescription("Ayarlar");
+        gear.setOnClickListener(v -> show(SETTINGS));
+        gear.setFocusable(true);
+        updateBadge = ui.text("", ui.car ? 17 : 14, Ui.GREEN, true);
+        updateBadge.setPadding(ui.px(8), ui.px(8), ui.px(14), ui.px(8));
+        updateBadge.setOnClickListener(v -> show(UPDATES));
+        LinearLayout top = ui.row();
+        top.addView(ui.text(ui.wide ? "" : "Müzik Eşitle", 18, Ui.MUTED, true),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        top.addView(updateBadge);
+        top.addView(gear);
 
         LinearLayout root = page(ui.wide);
         if (ui.wide) {
             FrameLayout left = new FrameLayout(this);
             int size = Math.min(ui.px(340), Math.round(getResources().getDisplayMetrics().widthPixels * 0.42f));
             left.addView(button, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-            left.addView(role, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
-                    FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
             root.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 45));
             LinearLayout right = ui.column();
             right.setGravity(Gravity.CENTER_VERTICAL);
             right.addView(title);
             right.addView(detail);
-            right.addView(folderCard, ui.fill(12));
-            right.addView(netCard, ui.fill(8));
-            right.addView(updateCard, ui.fill(8));
+            right.addView(folderCard, ui.fill(16));
+            right.addView(netCard, ui.fill(10));
             ScrollView s = new ScrollView(this);
             s.setFillViewport(true);
             s.addView(right);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 55);
             lp.leftMargin = ui.px(20);
-            root.addView(s, lp);
+            LinearLayout side = ui.column();
+            side.addView(top);
+            side.addView(s, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+            root.addView(side, lp);
         } else {
             LinearLayout col = ui.column();
             col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.addView(center(ui.text("Müzik Eşitle", 18, Ui.MUTED, true)));
+            col.addView(top, ui.fill(0));
             View gap1 = new View(this), gap2 = new View(this);
             col.addView(gap1, new LinearLayout.LayoutParams(1, 0, 1));
             LinearLayout.LayoutParams b = new LinearLayout.LayoutParams(ui.px(250), ui.px(250));
@@ -401,8 +422,6 @@ public class MainActivity extends Activity {
             col.addView(gap2, new LinearLayout.LayoutParams(1, 0, 1));
             col.addView(folderCard, ui.fill(16));
             col.addView(netCard, ui.fill(10));
-            col.addView(updateCard, ui.fill(10));
-            col.addView(role, ui.fill(4));
             ScrollView s = new ScrollView(this);
             s.setFillViewport(true);
             s.addView(col);
@@ -484,6 +503,272 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Hayır, listeden seç", (d, w) -> listHotspot()).show();
     }
 
+    // ---- Ayarlar ----
+
+    /** Geri düğmeli başlık. */
+    private LinearLayout header(String text, Runnable back) {
+        LinearLayout h = ui.row();
+        ImageView b = ui.icon(R.drawable.ic_back, Ui.FG, ui.car ? 68 : 48);
+        int pad = ui.px(ui.car ? 14 : 11);
+        b.setPadding(pad, pad, pad, pad);
+        b.setBackground(ui.surface(Ui.PANEL, 16));
+        b.setContentDescription("Geri");
+        b.setOnClickListener(v -> back.run());
+        b.setFocusable(true);
+        h.addView(b);
+        TextView t = ui.text(text, 25, Ui.FG, true);
+        t.setPadding(ui.px(16), 0, 0, 0);
+        h.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        return h;
+    }
+
+    private void section(LinearLayout parent, String text) {
+        TextView t = ui.text(text, 16, Ui.MUTED, true);
+        t.setPadding(ui.px(4), ui.px(18), 0, 0);
+        parent.addView(t);
+    }
+
+    private void buildSettings() {
+        final Prefs p = new Prefs(this);
+        final Options o = p.get();
+        LinearLayout sync = ui.column(), app = ui.column();
+
+        section(sync, "Şarkı iki tarafta da varsa");
+        priority(sync, p, Options.KEEP, "Araçtakini koru", "Hiçbir şey değişmez");
+        priority(sync, p, Options.HIGH, "Yüksek kalite", "FLAC, WAV gelir; araçtaki düşük kaliteli silinir");
+        priority(sync, p, Options.SMALL, "Düşük boyut", "MP3 gelir; araçtaki büyük dosya silinir");
+        section(sync, "Eşitlerken");
+        sync.addView(ui.toggle("Önce listeyi göster", "Şarkıları araç ekranında sen onaylarsın", o.preview,
+                v -> { p.change(o.priority, !o.preview, o.extras); show(SETTINGS); }), ui.fill(8));
+        sync.addView(ui.toggle("Çalma listesi, söz ve kapak", "M3U, LRC ve albüm kapağı da kopyalanır", o.extras,
+                v -> { p.change(o.priority, o.preview, !o.extras); show(SETTINGS); }), ui.fill(8));
+        TextView shared = ui.text("Bu ayarlar bağlanınca diğer cihaza da geçer.", 14, Ui.MUTED, false);
+        shared.setPadding(ui.px(4), ui.px(8), 0, 0);
+        sync.addView(shared);
+
+        section(app, "Uygulama");
+        app.addView(ui.card(R.drawable.ic_history, "Son eşitlemeler", "Eklenenler ve kopyalanamayanlar", Ui.PANEL,
+                v -> show(HISTORY)), ui.fill(8));
+        app.addView(ui.card(R.drawable.ic_update, "Uygulama güncellemeleri", Updater.state == Updater.AVAILABLE
+                ? "Yeni sürüm hazır: " + Updater.version : "Sürüm " + Updater.installed(this).versionName, Ui.PANEL,
+                v -> show(UPDATES)), ui.fill(8));
+        int declined = p.declined().size();
+        if (isCar() && declined > 0)
+            app.addView(ui.card(R.drawable.ic_sync, "Seçilmeyen şarkılar", declined + " şarkı · yeniden sorulsun", Ui.PANEL, v -> {
+                p.clearDeclined();
+                show(SETTINGS);
+            }), ui.fill(8));
+        if (!isCar())
+            app.addView(ui.card(R.drawable.ic_hotspot, "Hotspot ekranını seç", "Yanlış ekran açılıyorsa", Ui.PANEL, v -> {
+                Hotspot.save(this, null);
+                listHotspot();
+            }), ui.fill(8));
+        app.addView(ui.card(isCar() ? R.drawable.ic_car : R.drawable.ic_phone, isCar() ? "Araç multimedyası" : "Telefon",
+                "Cihaz türünü değiştir", Ui.PANEL, v -> { if (!busy()) show(ROLE); }), ui.fill(8));
+
+        LinearLayout root = page(false);
+        root.addView(header("Ayarlar", () -> show(HOME)));
+        ScrollView s = new ScrollView(this);
+        LinearLayout body = ui.wide ? ui.row() : ui.column();
+        if (ui.wide) {
+            body.setGravity(Gravity.TOP);
+            body.addView(sync, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            lp.leftMargin = ui.px(20);
+            body.addView(app, lp);
+        } else {
+            body.addView(sync);
+            body.addView(app);
+        }
+        s.addView(body);
+        s.setTag("scroll");
+        root.addView(s, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        final int y = settingsScroll;
+        s.post(() -> s.scrollTo(0, y));
+        s.setOnScrollChangeListener((v, x, now, ox, old) -> settingsScroll = now);
+    }
+
+    private int settingsScroll;
+
+    private void priority(LinearLayout parent, Prefs p, int value, String title, String sub) {
+        Options o = p.get();
+        parent.addView(ui.choice(title, sub, o.priority == value, v -> {
+            p.change(value, o.preview, o.extras);
+            show(SETTINGS);
+        }), ui.fill(8));
+    }
+
+    // ---- Önizleme ----
+
+    private void buildPreview() {
+        final Plan plan = SyncService.preview;
+        if (plan == null) {
+            show(HOME);
+            return;
+        }
+        if (checkedPlan != plan) {
+            checkedPlan = plan;
+            checked = new HashSet<>();
+            Set<String> declined = new Prefs(this).declined();
+            for (Plan.Item i : plan.items) if (!declined.contains(i.id())) checked.add(i);
+        }
+        final List<Plan.Item> items = new ArrayList<>();
+        int changes = 0;
+        for (Plan.Item i : plan.items) if (!i.replaces.isEmpty()) {
+            items.add(i);
+            changes++;
+        }
+        for (Plan.Item i : plan.items) if (i.replaces.isEmpty()) items.add(i);
+
+        int fresh = items.size() - changes;
+        LinearLayout head = ui.column();
+        head.addView(header(fresh == 0 ? changes + " şarkı değişecek" : fresh + " yeni şarkı", this::cancelPreview));
+        TextView info = ui.text((fresh > 0 && changes > 0 ? changes + " şarkı da değişecek. " : "")
+                + (changes > 0 ? "Değişenlerin araçtaki eski dosyası silinir. " : "")
+                + "İstemediğinin işaretini kaldır.", 16, Ui.MUTED, false);
+        info.setPadding(ui.px(4), ui.px(12), 0, 0);
+        head.addView(info);
+
+        final LinearLayout go = ui.card(R.drawable.ic_check, "", "", Ui.ACCENT, v -> {
+            SyncService.choice = new HashSet<>(checked);
+            show(HOME);
+        });
+        final LinearLayout all = ui.card(R.drawable.ic_check, "", null, Ui.PANEL, null);
+        final TextView goTitle = go.findViewWithTag("title"), goSub = go.findViewWithTag("sub"), allTitle = all.findViewWithTag("title");
+        final ListView list = new ListView(this);
+        list.setDivider(null);
+        list.setDividerHeight(ui.px(8));
+        final Runnable totals = () -> {
+            long size = 0;
+            for (Plan.Item i : checked) size += i.song.size;
+            goTitle.setText(checked.isEmpty() ? "Hiçbirini kopyalama" : checked.size() + " şarkıyı kopyala");
+            goSub.setText(checked.isEmpty() ? "Seçili şarkı yok" : Speed.size(size));
+            allTitle.setText(checked.size() == items.size() ? "Tüm işaretleri kaldır" : "Tümünü işaretle");
+        };
+        final BaseAdapter adapter = new BaseAdapter() {
+            @Override public int getCount() { return items.size(); }
+            @Override public Object getItem(int i) { return items.get(i); }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View old, ViewGroup parent) {
+                Plan.Item item = items.get(i);
+                View v = old != null ? old : ui.choice("", "", false, null);
+                ui.setChoice(v, item.song.title.isEmpty() ? item.song.path.substring(item.song.path.lastIndexOf('/') + 1) : item.song.title,
+                        describe(item), checked.contains(item));
+                return v;
+            }
+        };
+        list.setAdapter(adapter);
+        list.setSelector(android.R.color.transparent);
+        list.setOnItemClickListener((parent, v, i, id) -> {
+            Plan.Item item = items.get(i);
+            if (!checked.remove(item)) checked.add(item);
+            totals.run();
+            adapter.notifyDataSetChanged();
+        });
+        all.setOnClickListener(v -> {
+            if (checked.size() == items.size()) checked.clear();
+            else checked.addAll(items);
+            totals.run();
+            adapter.notifyDataSetChanged();
+        });
+        totals.run();
+
+        LinearLayout root = page(ui.wide);
+        if (ui.wide) {
+            head.addView(go, ui.fill(18));
+            head.addView(all, ui.fill(10));
+            root.setGravity(Gravity.TOP);
+            ScrollView left = new ScrollView(this);
+            left.addView(head);
+            root.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 45));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 55);
+            lp.leftMargin = ui.px(20);
+            root.addView(list, lp);
+        } else {
+            root.addView(head);
+            root.addView(all, ui.fill(12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1);
+            lp.topMargin = ui.px(8);
+            root.addView(list, lp);
+            root.addView(go, ui.fill(12));
+        }
+        handler.post(refresh);
+    }
+
+    private static String describe(Plan.Item i) {
+        StringBuilder b = new StringBuilder();
+        for (MusicFiles.Entry e : i.replaces)
+            b.append(Plan.ext(e).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(e.size)).append(" → ");
+        b.append(Plan.ext(i.song).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(i.song.size));
+        if (!i.song.artist.isEmpty()) b.append(" · ").append(i.song.artist);
+        return b.toString();
+    }
+
+    private void cancelPreview() {
+        startService(new Intent(this, SyncService.class).setAction(SyncService.ACTION_STOP));
+        SyncService.preview = null;
+        show(HOME);
+    }
+
+    // ---- Son eşitlemeler ----
+
+    private void buildHistory() {
+        LinearLayout root = page(false);
+        root.addView(header("Son eşitlemeler", () -> show(SETTINGS)));
+        LinearLayout list = ui.column();
+        List<Report> reports = new Prefs(this).reports();
+        if (reports.isEmpty()) section(list, "Henüz kayıt yok. İlk eşitlemeden sonra burada görünür.");
+        for (Report r : reports) {
+            String when = DateUtils.formatDateTime(this, r.time, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME);
+            LinearLayout box = ui.column();
+            box.setBackground(ui.surface(Ui.PANEL, 18));
+            box.setPadding(ui.px(18), ui.px(14), ui.px(18), ui.px(14));
+            box.addView(ui.text(when, ui.car ? 21 : 17, Ui.FG, true));
+            List<String> sum = new ArrayList<>();
+            if (!r.added.isEmpty()) sum.add(r.added.size() + " eklendi");
+            if (!r.replaced.isEmpty()) sum.add(r.replaced.size() + " değişti");
+            if (!r.failed.isEmpty()) sum.add(r.failed.size() + " kopyalanamadı");
+            if (r.extras > 0) sum.add(r.extras + " ek dosya");
+            if (sum.isEmpty()) sum.add("Yeni şarkı yoktu");
+            box.addView(ui.text(TextUtils.join(" · ", sum), ui.car ? 17 : 14, Ui.MUTED, false));
+            if (!r.note.isEmpty()) box.addView(ui.text("Yarıda kaldı: " + r.note, ui.car ? 17 : 14, Ui.ACCENT_SOFT, false));
+            if (r.copied() + r.failed.size() > 0) box.setOnClickListener(v -> {
+                if (box.findViewWithTag("ayrinti") != null) box.removeView(box.findViewWithTag("ayrinti"));
+                else box.addView(details(r));
+            });
+            box.setFocusable(true);
+            list.addView(box, ui.fill(10));
+        }
+        ScrollView s = new ScrollView(this);
+        s.addView(list);
+        root.addView(s, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+    }
+
+    private View details(Report r) {
+        LinearLayout d = ui.column();
+        d.setTag("ayrinti");
+        lines(d, "Kopyalanamayanlar", r.failed);
+        lines(d, "Eklenenler", r.added);
+        lines(d, "Değişenler", r.replaced);
+        return d;
+    }
+
+    private void lines(LinearLayout parent, String title, List<String> items) {
+        if (items.isEmpty()) return;
+        section(parent, title);
+        StringBuilder b = new StringBuilder();
+        int n = Math.min(items.size(), 300);
+        for (int i = 0; i < n; i++) {
+            String[] x = items.get(i).split("\n", 2);
+            b.append(i == 0 ? "" : "\n").append("• ").append(x[0].substring(x[0].lastIndexOf('/') + 1));
+            if (x.length > 1) b.append("\n   ").append(x[1]);
+        }
+        if (items.size() > n) b.append("\n… ve ").append(items.size() - n).append(" dosya daha");
+        TextView t = ui.text(b.toString(), ui.car ? 17 : 15, Ui.FG, false);
+        t.setPadding(ui.px(4), ui.px(6), 0, 0);
+        parent.addView(t);
+    }
+
     // ---- 5. Uygulama güncellemeleri ----
 
     private void buildUpdates() {
@@ -498,7 +783,7 @@ public class MainActivity extends Activity {
         box.addView(updateDetail);
         updateAction = ui.column();
         box.addView(updateAction, ui.fill(20));
-        box.addView(ui.card(R.drawable.ic_back, "Geri", null, Ui.PANEL, v -> show(HOME)), ui.fill(10));
+        box.addView(ui.card(R.drawable.ic_back, "Geri", null, Ui.PANEL, v -> show(SETTINGS)), ui.fill(10));
         shownUpdate = -1;
         if (Updater.state == Updater.IDLE || Updater.state == Updater.ERROR || Updater.state == Updater.CURRENT)
             Updater.check(this, false);
@@ -541,11 +826,16 @@ public class MainActivity extends Activity {
 
     private void render() {
         if (updateTitle != null) renderUpdates();
+        if (screen == PREVIEW && SyncService.preview != checkedPlan) {
+            show(SyncService.preview == null ? HOME : PREVIEW);
+            return;
+        }
         if (button == null) return;
-        boolean fresh = Updater.state == Updater.AVAILABLE;
-        TextView sub = updateCard.findViewWithTag("sub");
-        set(sub, fresh ? "Yeni sürüm hazır: " + Updater.version : "Sürüm " + Updater.installed(this).versionName);
-        sub.setTextColor(fresh ? Ui.GREEN : Ui.MUTED);
+        if (SyncService.preview != null && SyncService.choice == null && isCar()) {
+            show(PREVIEW);
+            return;
+        }
+        set(updateBadge, Updater.state == Updater.AVAILABLE ? "Yeni sürüm: " + Updater.version : "");
         boolean running = SyncService.running, idle = SyncService.title.isEmpty();
         set(title, idle ? "Hazır" : SyncService.title);
         set(detail, !idle ? SyncService.detail
@@ -615,8 +905,16 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (screen == UPDATES) {
+        if (screen == UPDATES || screen == HISTORY) {
+            show(SETTINGS);
+            return;
+        }
+        if (screen == SETTINGS) {
             show(HOME);
+            return;
+        }
+        if (screen == PREVIEW) {
+            cancelPreview();
             return;
         }
         if (screen == PICKER) {

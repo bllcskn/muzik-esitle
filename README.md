@@ -18,7 +18,10 @@ Müzik Eşitle'de telefondaki arşiv esas alınır. Araçta uygulamayı açar, t
 ## Ne yapar?
 
 - **Yalnızca eksikleri kopyalar.** Şarkıları dosya adı, künye (sanatçı ve parça) ve süreyle karşılaştırır.
-- **Araçtaki müziğe dokunmaz.** Silmez, üzerine yazmaz. Telefondan sildiğin şarkı araçta kalır.
+- **Önce sorar.** Kopyalanacak şarkıları listeler, istemediğinin işaretini kaldırırsın.
+- **Araçtaki müziği korur.** Telefondan sildiğin şarkı araçta kalır. Bir şarkı yalnızca öncelik ayarını sen değiştirdiysen, yerine aynı şarkının diğer hali konduktan sonra silinir.
+- **Kaliteyi sen seçersin.** Aynı şarkının FLAC ve MP3 hali varsa yüksek kalite ya da düşük boyut öncelikli olabilir.
+- **Listeleri, sözleri ve kapakları da taşır.** M3U listelerindeki yolları araçtaki yerlere göre düzeltir, LRC dosyasını şarkının yanına koyar.
 - **Kaldığı yerden devam eder.** Bağlantı koparsa yarım kalan şarkı baştan başlamaz.
 - **Bulut kullanmaz.** Dosyalar iki cihaz arasında doğrudan gider, şarkılar mobil verinden yemez.
 - **Araca uygundur.** Yatay ekran, büyük simgeler ve büyük düğmeler.
@@ -37,13 +40,27 @@ Android 8.0 veya üstü gerekir. Uygulama Google Play'de olmadığı için kurul
 1. Telefonda hotspot'u aç, multimedyayı ona bağla.
 2. Araçta Müzik Eşitle'yi aç. Telefonu kendisi beklemeye başlar.
 3. Telefonda **EŞİTLE**'ye dokun.
+4. Araç ekranındaki listeyi onayla. Bu adımı Ayarlar'dan kapatabilirsin.
+
+## Ayarlar
+
+Sağ üstteki çarktan açılır. Hangi cihazda değiştirirsen değiştir, bağlanınca ikisine de geçer.
+
+| Şarkı iki tarafta da varsa | Ne olur? |
+| --- | --- |
+| Araçtakini koru (varsayılan) | Hiçbir şey değişmez |
+| Yüksek kalite | Telefonda FLAC, WAV gibi kayıpsız hali varsa araca gelir, araçtaki düşük kaliteli dosya silinir. Aynı biçimde belirgin şekilde yüksek kaliteli olan da öne geçer |
+| Düşük boyut | Telefondaki sıkıştırılmış hali araca gelir, araçtaki büyük dosya silinir. Kayıpsız bir dosya silinecekse liste kapalı olsa da onay istenir |
+
+Eski dosya, yenisi eksiksiz inip yerine konmadan silinmez. Öncelik yalnızca seçtiğin klasördeki dosyalara uygulanır.
 
 Multimedyan destekliyorsa hotspot bandını 5 GHz yapmak aktarımı hızlandırır. İlk eşitlemeyi park halindeyken yap.
 
 ## Bilinen sınırlar
 
 - Eşitleme tek yönlüdür: telefondan araca.
-- Araçta MP3'ü bulunan şarkının telefondaki FLAC hali de "var" sayılır ve atlanır.
+- Çalma listesi, söz ve kapaklar yalnızca seçtiğin klasörün içindeyse kopyalanır. Kapak dosyasının adı cover, folder, front, album veya kapak olmalıdır.
+- Aynı adlı çalma listesi araçta da varsa telefondaki geçerli olur.
 - Süresi okunamayan dosyalarda künyeye güvenilmez; ad ve boyut birebir aynı değilse şarkı yeniden kopyalanabilir.
 - Aktarım şifrelenmez. Eşitleme açıkken aynı ağdaki cihazlar seçili klasördeki şarkılara erişebilir, bu yüzden hotspot'un şifreli olsun.
 

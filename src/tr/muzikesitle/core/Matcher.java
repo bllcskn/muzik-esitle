@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,16 +20,16 @@ import java.util.Set;
 final class Matcher {
     private static final long TOLERANCE_MS = 2000;
 
-    private final Set<String> paths = new HashSet<>(), exact = new HashSet<>();
+    private final Map<String, MusicFiles.Entry> paths = new HashMap<>(), exact = new HashMap<>();
     private final Map<String, List<MusicFiles.Entry>> byKey = new HashMap<>();
 
     void addInFolder(MusicFiles.Entry e) {
-        paths.add(MusicFiles.key(e.path));
+        paths.put(MusicFiles.key(e.path), e);
         addElsewhere(e);
     }
 
     void addElsewhere(MusicFiles.Entry e) {
-        exact.add(MusicFiles.key(e.name()) + "/" + e.size);
+        exact.put(MusicFiles.key(e.name()) + "/" + e.size, e);
         for (String k : keys(e)) {
             List<MusicFiles.Entry> l = byKey.get(k);
             if (l == null) byKey.put(k, l = new ArrayList<>());
@@ -37,14 +38,24 @@ final class Matcher {
     }
 
     boolean has(MusicFiles.Entry e) {
-        if (paths.contains(MusicFiles.key(e.path)) || exact.contains(MusicFiles.key(e.name()) + "/" + e.size)) return true;
-        if (e.duration <= 0) return false;
+        return !find(e).isEmpty();
+    }
+
+    /** Araçta aynı şarkı sayılan dosyalar; en kesin eşleşme başta. */
+    List<MusicFiles.Entry> find(MusicFiles.Entry e) {
+        Set<MusicFiles.Entry> out = new LinkedHashSet<>();
+        MusicFiles.Entry p = paths.get(MusicFiles.key(e.path)), x = exact.get(MusicFiles.key(e.name()) + "/" + e.size);
+        if (p != null) out.add(p);
+        if (x != null) out.add(x);
         for (String k : keys(e)) {
             List<MusicFiles.Entry> l = byKey.get(k);
-            if (l != null) for (MusicFiles.Entry c : l)
-                if (c.duration > 0 && Math.abs(c.duration - e.duration) <= TOLERANCE_MS && artistsAgree(e, c)) return true;
+            if (l != null) for (MusicFiles.Entry c : l) if (sameLength(e, c) && artistsAgree(e, c)) out.add(c);
         }
-        return false;
+        return new ArrayList<>(out);
+    }
+
+    static boolean sameLength(MusicFiles.Entry a, MusicFiles.Entry b) {
+        return a.duration > 0 && b.duration > 0 && Math.abs(a.duration - b.duration) <= TOLERANCE_MS;
     }
 
     private static boolean artistsAgree(MusicFiles.Entry a, MusicFiles.Entry b) {

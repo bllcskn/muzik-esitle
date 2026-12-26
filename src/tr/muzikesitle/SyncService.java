@@ -17,6 +17,7 @@ import android.net.RouteInfo;
 import android.net.wifi.WifiManager;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.text.TextUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,7 +25,14 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
+import tr.muzikesitle.core.Options;
+import tr.muzikesitle.core.Plan;
+import tr.muzikesitle.core.Report;
 import tr.muzikesitle.core.SyncClient;
 import tr.muzikesitle.core.SyncServer;
 
@@ -50,6 +58,11 @@ public class SyncService extends Service {
     private WifiManager.WifiLock wifi;
 
     static volatile boolean success;
+
+    /** Araçta onay bekleyen liste ve kullanıcının kararı. */
+    static volatile Plan preview;
+    static volatile Set<Plan.Item> choice;
+    private static final long PREVIEW_MS = 30 * 60_000L;
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("ayar", MODE_PRIVATE);
@@ -121,26 +134,27 @@ public class SyncService extends Service {
     // ---- Telefon: müziği sunar ----
 
     private void runPhone() throws IOException {
-        final int[] total = {0};
-        final SyncServer s = new SyncServer(chosenFolder(), new MediaLibrary(this), SyncServer.PORT, new SyncServer.Listener() {
+        final Speed speed = new Speed();
+        final SyncServer s = new SyncServer(chosenFolder(), new MediaLibrary(this), new Prefs(this), SyncServer.PORT, new SyncServer.Listener() {
             @Override public void onConnected() {
                 show("Araç bağlandı", "Müzikler karşılaştırılıyor…", -2);
             }
             @Override public void onOldCar() {
                 show("Araçtaki uygulama eski", "Multimedyaya da yeni sürümü kur.", -2);
             }
-            @Override public void onBegin(int newFiles) {
-                total[0] = newFiles;
+            @Override public void onWaiting() {
+                show("Araçta onay bekleniyor", "Kopyalanacak şarkılar araç ekranında listelendi.", -2);
             }
-            @Override public void onSending(int index, String path) {
-                show("Gönderiliyor: " + index + " / " + total[0], fileName(path),
-                        total[0] == 0 ? -2 : (index - 1) * 100 / total[0]);
+            @Override public void onProgress(int index, int count, String path, long done, long total) {
+                show("Gönderiliyor: " + index + " / " + count, speed.text(done, total) + "\n" + fileName(path),
+                        total == 0 ? 0 : (int) (done * 100 / total));
             }
             @Override public void onDisconnected() {
                 show("Bağlantı koptu", "Araç yeniden bağlanınca kaldığı yerden devam eder.", -2);
             }
-            @Override public void onDone(int copied, int skipped, int failed) {
-                showResult(copied, skipped, failed);
+            @Override public void onDone(Report report) {
+                new Prefs(SyncService.this).save(report);
+                showResult(report);
                 server.close();
             }
         });
@@ -170,16 +184,54 @@ public class SyncService extends Service {
     // ---- Araç: eksikleri alır ----
 
     private void runCar() throws IOException {
-        final SyncClient c = new SyncClient(chosenFolder(), new MediaLibrary(this), RESERVE, new SyncClient.Listener() {
+        final Speed speed = new Speed();
+        final Prefs store = new Prefs(this);
+        preview = null;
+        choice = null;
+        final SyncClient c = new SyncClient(chosenFolder(), new MediaLibrary(this), store, RESERVE, new SyncClient.Listener() {
+            private long asked;
+            private Plan shown;
             @Override public void onComparing(int phoneSongs) {
                 show("Karşılaştırılıyor", "Telefondaki " + phoneSongs + " şarkıdan eksik olanlar bulunuyor…", -2);
             }
-            @Override public void onPlan(int newFiles, int skipped, long bytes) {
-                show(newFiles + " yeni şarkı", (bytes / 1_000_000) + " MB kopyalanacak", 0);
+            @Override public Set<Plan.Item> choose(Plan plan, Options options) {
+                if (shown != plan) {
+                    shown = plan;
+                    Set<String> declined = store.declined();
+                    Set<Plan.Item> all = new HashSet<>();
+                    boolean risky = false;
+                    for (Plan.Item i : plan.items) if (!declined.contains(i.id())) {
+                        all.add(i);
+                        risky |= i.losesQuality();
+                    }
+                    // Kayıpsız dosya silinecekse liste kapalı olsa da sorulur: araçtaki tek kopya olabilir.
+                    if (all.isEmpty() || !options.preview && !risky) return all;
+                    choice = null;
+                    preview = plan;
+                    asked = System.currentTimeMillis();
+                    show("Onayını bekliyor", plan.items.size() + " şarkı listelendi.", -2);
+                }
+                Set<Plan.Item> selected = choice;
+                if (selected != null) {
+                    preview = null;
+                    store.remember(plan, selected);
+                } else if (System.currentTimeMillis() - asked > PREVIEW_MS) {
+                    c().close();
+                }
+                return selected;
+            }
+            private SyncClient c() {
+                return client;
             }
             @Override public void onProgress(int index, int count, String path, long done, long all) {
-                show("Kopyalanıyor: " + index + " / " + count, fileName(path),
+                show("Kopyalanıyor: " + index + " / " + count, speed.text(done, all) + "\n" + fileName(path),
                         all == 0 ? 0 : (int) (done * 100 / all));
+            }
+            @Override public void onExtras() {
+                show("Son dosyalar", "Çalma listeleri, sözler ve kapaklar…", -2);
+            }
+            @Override public void onRemoved(File file) {
+                onSaved(file); // silinen dosya taranınca kitaplıktan düşer
             }
             @Override public void onSaved(File file) {
                 // Müzik çalar yeni şarkıyı görsün.
@@ -192,18 +244,30 @@ public class SyncService extends Service {
             Socket s = connect();
             if (s != null) {
                 try {
-                    SyncClient.Result r = c.sync(s);
+                    Report r = c.sync(s);
+                    store.save(r);
                     if (r.phoneTotal == 0) show("Telefonda müzik bulunamadı", "Telefonda seçtiğin klasör boş görünüyor.", -1);
-                    else showResult(r.copied, r.skipped, r.failed);
+                    else showResult(r);
                     return;
                 } catch (SyncClient.LocalException e) {
+                    saveUnfinished(c, e.getMessage());
                     throw e;
                 } catch (IOException e) {
-                    if (stopped) return;
+                    boolean waiting = preview != null;
+                    preview = null;
+                    if (stopped) {
+                        saveUnfinished(c, "Eşitleme durduruldu.");
+                        return;
+                    }
+                    if (waiting && "Durduruldu".equals(e.getMessage())) {
+                        show("Onay verilmedi", "Hazır olunca yeniden eşitle.", -1);
+                        return;
+                    }
                     show("Bağlantı koptu", "Yeniden deneniyor…", -2);
                 }
             }
             if (System.currentTimeMillis() - lastActivity > WAIT_MS) {
+                saveUnfinished(c, "Bağlantı koptu.");
                 show("Telefon bulunamadı", "Araç, telefonun hotspot'una bağlı mı, kontrol et.", -1);
                 return;
             }
@@ -240,11 +304,26 @@ public class SyncService extends Service {
 
     // ---- Durum ----
 
-    private void showResult(int copied, int skipped, int failed) {
-        String d = skipped + " şarkı zaten vardı, atlandı.";
-        if (failed > 0) d += "\n" + failed + " şarkı kopyalanamadı; yeniden eşitlemeyi dene.";
-        show(copied == 0 ? "Her şey güncel" : copied + " yeni şarkı eklendi", d, -1);
-        success = failed == 0;
+    /** Yarıda kalan eşitlemede de nelerin eklendiği görülebilsin. */
+    private void saveUnfinished(SyncClient c, String why) {
+        Report r = c.report();
+        if (r.copied() == 0 && r.failed.isEmpty()) return;
+        r.note = why;
+        r.time = System.currentTimeMillis();
+        new Prefs(this).save(r);
+    }
+
+    private void showResult(Report r) {
+        String t = r.copied() == 0 ? r.failed.isEmpty() ? "Her şey güncel" : "Bazı dosyalar kopyalanamadı"
+                : r.added.isEmpty() ? r.replaced.size() + " şarkı değiştirildi" : r.added.size() + " yeni şarkı eklendi";
+        List<String> d = new ArrayList<>();
+        if (!r.added.isEmpty() && !r.replaced.isEmpty()) d.add(r.replaced.size() + " şarkı değiştirildi.");
+        if (r.skipped > 0) d.add(r.skipped + " şarkı zaten vardı, atlandı.");
+        if (r.declined > 0) d.add(r.declined + " şarkı seçilmedi.");
+        if (r.extras > 0) d.add(r.extras + " liste, söz veya kapak eklendi.");
+        if (!r.failed.isEmpty()) d.add(r.failed.size() + " dosya kopyalanamadı; nedeni Ayarlar > Son eşitlemeler'de.");
+        show(t, TextUtils.join(" ", d), -1);
+        success = r.failed.isEmpty();
     }
 
     private static String fileName(String path) {
@@ -284,6 +363,7 @@ public class SyncService extends Service {
     @Override
     public void onDestroy() {
         stopped = true;
+        preview = null;
         final SyncServer s = server;
         final SyncClient c = client;
         // Soket kapatma ana iş parçacığında yapılmasın.

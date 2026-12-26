@@ -22,24 +22,35 @@ public class Cli {
         public java.util.List<MusicFiles.Entry> elsewhere(File root) { return new java.util.ArrayList<>(); }
     }
 
+    static Options opts = new Options(Options.KEEP, false, true, 0);
+    static final Options.Store STORE = new Options.Store() {
+        public Options get() { return opts; }
+        public void set(Options o) { opts = o; System.out.println("ayar " + o.priority + " " + o.preview); }
+    };
+
+    static String line(Report r) {
+        return "bitti " + r.added.size() + " " + r.replaced.size() + " " + r.skipped + " " + r.failed.size() + " " + r.extras + " " + r.failed;
+    }
+
     public static void main(String[] a) throws Exception {
         if (a[0].equals("serve")) {
-            new SyncServer(new File(a[1]), new Tsv(a[2]), SyncServer.PORT, new SyncServer.Listener() {
+            new SyncServer(new File(a[1]), new Tsv(a[2]), STORE, SyncServer.PORT, new SyncServer.Listener() {
                 public void onConnected() { System.out.println("baglandi"); }
                 public void onOldCar() { }
-                public void onBegin(int n) { System.out.println("yeni " + n); }
-                public void onSending(int i, String p) { }
+                public void onWaiting() { System.out.println("onay bekleniyor"); }
+                public void onProgress(int i, int n, String p, long d, long t) { }
                 public void onDisconnected() { System.out.println("koptu"); }
-                public void onDone(int c, int s, int f) { System.out.println("bitti " + c + " " + s + " " + f); System.exit(0); }
+                public void onDone(Report r) { System.out.println(line(r)); System.exit(0); }
             }).run();
         } else {
-            SyncClient.Result r = new SyncClient(new File(a[1]), Library.PLAIN, 0, new SyncClient.Listener() {
+            System.out.println(line(new SyncClient(new File(a[1]), Library.PLAIN, STORE, 0, new SyncClient.Listener() {
                 public void onComparing(int n) { System.out.println("telefonda " + n); }
-                public void onPlan(int n, int s, long b) { }
+                public java.util.Set<Plan.Item> choose(Plan p, Options o) { return new java.util.HashSet<>(p.items); }
                 public void onProgress(int i, int t, String p, long d, long tb) { }
+                public void onExtras() { }
                 public void onSaved(File f) { }
-            }).sync(new Socket("127.0.0.1", SyncServer.PORT));
-            System.out.println("bitti " + r.copied + " " + r.skipped + " " + r.failed);
+                public void onRemoved(File f) { }
+            }).sync(new Socket("127.0.0.1", SyncServer.PORT))));
         }
     }
 }
