@@ -32,7 +32,8 @@ for n in re.findall(r'<node[^>]*>',s):
 P
 )
     if [ -n "$XY" ]; then adb shell input tap $XY; return; fi
-    sleep 3
+    [ $i -ge 2 ] && adb shell input swipe $((W*3/4)) $((H*3/4)) $((W*3/4)) $((H*2/5)) 600
+    sleep 2
   done
   echo "bulunamadı: $1"; return 1
 }
