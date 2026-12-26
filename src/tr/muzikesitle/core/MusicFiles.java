@@ -57,6 +57,8 @@ public final class MusicFiles {
         for (File f : children) {
             String name = f.getName();
             if (name.startsWith(".")) continue;
+            // Depolama kökü seçilirse uygulamaların kendi ses dosyaları karışmasın.
+            if (prefix.isEmpty() && name.equals("Android")) continue;
             if (f.isDirectory()) {
                 walk(f, prefix + name + "/", out);
             } else if (isAudio(name) && f.length() > 0) {

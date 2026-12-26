@@ -111,11 +111,11 @@ public final class SyncClient implements Closeable {
     }
 
     private List<MusicFiles.Entry> scanLocal() throws LocalException {
-        if (!root.isDirectory() && !root.mkdirs()) throw new LocalException("Araçtaki Music klasörü açılamadı");
+        if (!root.isDirectory() && !root.mkdirs()) throw new LocalException("Araçtaki müzik klasörü açılamadı");
         try {
             return MusicFiles.scan(root);
         } catch (IOException e) {
-            throw new LocalException("Araçtaki Music klasörü okunamadı");
+            throw new LocalException("Araçtaki müzik klasörü okunamadı");
         }
     }
 
@@ -145,7 +145,7 @@ public final class SyncClient implements Closeable {
             return false;
         }
         File temp = new File(root, TEMP_DIR);
-        if (!temp.isDirectory() && !temp.mkdirs()) throw new LocalException("Araçtaki Music klasörüne yazılamıyor");
+        if (!temp.isDirectory() && !temp.mkdirs()) throw new LocalException("Araçtaki müzik klasörüne yazılamıyor");
         File part = new File(temp, hash(e.path + "|" + e.size + "|" + e.modified) + ".part");
         long offset = part.length();
         if (offset > e.size) {
@@ -167,7 +167,7 @@ public final class SyncClient implements Closeable {
         try {
             f = new FileOutputStream(part, true);
         } catch (IOException x) {
-            throw new LocalException("Araçtaki Music klasörüne yazılamıyor");
+            throw new LocalException("Araçtaki müzik klasörüne yazılamıyor");
         }
         try {
             byte[] buf = new byte[1 << 16];

@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.media.MediaScannerConnection;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -14,7 +15,6 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.RouteInfo;
 import android.net.wifi.WifiManager;
-import android.os.Environment;
 import android.os.IBinder;
 import android.os.PowerManager;
 
@@ -49,8 +49,34 @@ public class SyncService extends Service {
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifi;
 
-    static File musicDir() {
-        return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC);
+    static volatile boolean success;
+
+    static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("ayar", MODE_PRIVATE);
+    }
+
+    static String folderKey(boolean car) {
+        return car ? "folder_car" : "folder_phone";
+    }
+
+    /** Kullanıcının seçtiği klasör; henüz seçilmediyse null. */
+    static File folder(Context c) {
+        SharedPreferences p = prefs(c);
+        String path = p.getString(folderKey(p.getBoolean("car", false)), null);
+        return path == null ? null : new File(path);
+    }
+
+    static void clear() {
+        title = "";
+        detail = "";
+        percent = -1;
+        success = false;
+    }
+
+    private File chosenFolder() throws IOException {
+        File f = folder(this);
+        if (f == null || !f.isDirectory()) throw new IOException("Seçili klasör bulunamadı. Klasörü yeniden seç.");
+        return f;
     }
 
     @Override
@@ -70,7 +96,7 @@ public class SyncService extends Service {
         lastActivity = System.currentTimeMillis();
         final boolean car = intent.getBooleanExtra(EXTRA_CAR, false);
         show(car ? "Telefon bekleniyor" : "Araç bekleniyor",
-                car ? "Telefonda hotspot'u aç, sonra EŞİTLE'ye dokun."
+                car ? "Telefonda hotspot'u aç, uygulamada EŞİTLE'ye dokun."
                     : "Multimedyada Müzik Eşitle'yi aç.", -2);
         startForeground(1, notification());
 
@@ -96,7 +122,7 @@ public class SyncService extends Service {
 
     private void runPhone() throws IOException {
         final int[] total = {0};
-        final SyncServer s = new SyncServer(musicDir(), SyncServer.PORT, new SyncServer.Listener() {
+        final SyncServer s = new SyncServer(chosenFolder(), SyncServer.PORT, new SyncServer.Listener() {
             @Override public void onConnected() {
                 show("Araç bağlandı", "Müzikler karşılaştırılıyor…", -2);
             }
@@ -141,7 +167,7 @@ public class SyncService extends Service {
     // ---- Araç: eksikleri alır ----
 
     private void runCar() throws IOException {
-        final SyncClient c = new SyncClient(musicDir(), RESERVE, new SyncClient.Listener() {
+        final SyncClient c = new SyncClient(chosenFolder(), RESERVE, new SyncClient.Listener() {
             @Override public void onPlan(int newFiles, int skipped, long bytes) {
                 show(newFiles + " yeni şarkı", (bytes / 1_000_000) + " MB kopyalanacak", 0);
             }
@@ -161,7 +187,7 @@ public class SyncService extends Service {
             if (s != null) {
                 try {
                     SyncClient.Result r = c.sync(s);
-                    if (r.phoneTotal == 0) show("Telefonda müzik bulunamadı", "Telefondaki Music klasörü boş görünüyor.", -1);
+                    if (r.phoneTotal == 0) show("Telefonda müzik bulunamadı", "Telefonda seçtiğin klasör boş görünüyor.", -1);
                     else showResult(r.copied, r.skipped, r.failed);
                     return;
                 } catch (SyncClient.LocalException e) {
@@ -212,6 +238,7 @@ public class SyncService extends Service {
         String d = skipped + " şarkı zaten vardı, atlandı.";
         if (failed > 0) d += "\n" + failed + " şarkı kopyalanamadı; yeniden eşitlemeyi dene.";
         show(copied == 0 ? "Her şey güncel" : copied + " yeni şarkı eklendi", d, -1);
+        success = failed == 0;
     }
 
     private static String fileName(String path) {
@@ -226,6 +253,7 @@ public class SyncService extends Service {
         title = t;
         detail = d;
         percent = p;
+        success = false;
         lastActivity = System.currentTimeMillis();
         if (changed && lastActivity - lastNotified > 1000) {
             lastNotified = lastActivity;

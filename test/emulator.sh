@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Kullanım: emulator.sh arac|telefon  — gerçek Android'de kurar, dokunur, eşitler, görüntü alır.
+set -euxo pipefail
+MODE=$1; PKG=tr.muzikesitle; SHOTS=$PWD/shots; mkdir -p "$SHOTS" build/t
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | tail -1):$PATH"
+if [ "$MODE" = arac ]; then IMG="system-images;android-31;default;x86_64"; W=1280 H=800 D=160
+else IMG="system-images;android-35;google_apis;x86_64"; W=1080 H=2340 D=420; fi
+sdkmanager "$IMG" >/dev/null
+echo no | avdmanager create avd -n t -k "$IMG" --force
+CFG=$(find ~/.android ~/.config/.android -path '*t.avd/config.ini' 2>/dev/null | head -1)
+sed -i '/hw.lcd/d;/hw.initialOrientation/d;/hw.ramSize/d;/hw.keyboard=/d' "$CFG"
+printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=3072\nhw.keyboard=yes\n' $W $H $D >> "$CFG"
+emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >build/emu.log 2>&1 &
+timeout 400 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+adb shell input keyevent 82; sleep 15
+javac -encoding UTF-8 -d build/t src/tr/muzikesitle/core/*.java test/tr/muzikesitle/core/*.java
+trap 'adb exec-out screencap -p > "$SHOTS/$MODE-son.png" || true; adb logcat -d | grep -E "AndroidRuntime|muzikesitle" | tail -60 > "$SHOTS/$MODE-log.txt" || true; adb emu kill || true' EXIT
+
+shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$SHOTS/$MODE-$1.png"; }
+tap() { # görünen metne ya da açıklamaya dokunur
+  for i in 1 2 3 4 5 6; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml > build/ui.xml || true
+    XY=$(python3 - "$1" <<'P'
+import sys,re
+try: s=open('build/ui.xml',encoding='utf-8').read()
+except Exception: s=''
+for n in re.findall(r'<node[^>]*>',s):
+    if any(re.search(k+'="'+re.escape(sys.argv[1])+'"',n) for k in('text','content-desc')):
+        a,b,c,d=map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups());print((a+c)//2,(b+d)//2);break
+P
+)
+    if [ -n "$XY" ]; then adb shell input tap $XY; return; fi
+    sleep 3
+  done
+  echo "bulunamadı: $1"; return 1
+}
+rm -rf pc; mkdir -p "pc/Şebnem Ferah"
+head -c 9000000 /dev/urandom > "pc/Şebnem Ferah/Çığlık - ığüşöç.mp3"
+head -c 180000000 /dev/urandom > "pc/uzun.flac"; head -c 5000 /dev/urandom > pc/ortak.mp3
+
+adb install -r MuzikEsitle.apk
+adb shell mkdir -p /sdcard/Music/Rock /sdcard/Music/Türkçe /sdcard/Download
+if [ "$MODE" = arac ]; then
+  head -c 777 /dev/urandom > build/ortak.mp3; adb push build/ortak.mp3 /sdcard/Music/ortak.mp3
+  head -c 555 /dev/urandom > build/arac.mp3; adb push build/arac.mp3 /sdcard/Music/Rock/arac.mp3
+  adb shell svc wifi enable; sleep 8; adb shell ip route; adb shell dumpsys connectivity | grep -i 'WIFI' | head -3 || true
+  adb shell am start -W -n $PKG/.MainActivity; shot 1-cihaz 4
+  tap "Araç multimedyası"; shot 2-izin 4
+  adb shell pm grant $PKG android.permission.READ_EXTERNAL_STORAGE
+  adb shell pm grant $PKG android.permission.WRITE_EXTERNAL_STORAGE
+  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity; shot 3-klasor 4
+  tap "Üst klasör"; shot 4-ust
+  tap "Music"; tap "Bu klasörü seç"; shot 5-bekliyor 4
+  java -cp build/t tr.muzikesitle.core.Cli serve pc > build/serve.txt & S=$!
+  for i in $(seq 1 12); do shot 6-kopya-$i 0; done
+  timeout 180 tail --pid=$S -f /dev/null; cat build/serve.txt; grep -q 'bitti 2 1 0' build/serve.txt
+  shot 7-bitti 3
+  rm -rf got; adb pull /sdcard/Music got
+  cmp "pc/uzun.flac" got/uzun.flac; cmp "pc/Şebnem Ferah/Çığlık - ığüşöç.mp3" "got/Şebnem Ferah/Çığlık - ığüşöç.mp3"
+  cmp build/ortak.mp3 got/ortak.mp3; cmp build/arac.mp3 got/Rock/arac.mp3
+  test "$(find got -type f | wc -l)" = 4
+else
+  adb push pc/. /sdcard/Music/; adb shell am start -W -n $PKG/.MainActivity; shot 1-cihaz 4
+  tap "Telefon"; shot 2-izin 4
+  adb shell pm grant $PKG android.permission.READ_EXTERNAL_STORAGE || true
+  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity; shot 3-klasor 4
+  tap "Bu klasörü seç"; shot 4-hazir 4
+  tap "EŞİTLE"; shot 5-bekliyor 3
+  adb forward tcp:47321 tcp:47321; rm -rf car; mkdir car; cp pc/ortak.mp3 car/
+  java -cp build/t tr.muzikesitle.core.Cli pull car > build/pull.txt & S=$!
+  for i in 1 2 3 4 5 6; do shot 6-gonder-$i 0; done
+  wait $S; cat build/pull.txt; grep -q 'bitti 2 1 0' build/pull.txt
+  diff -r pc car; shot 7-bitti 3
+fi
+echo "EMULATOR TAMAM: $MODE"
