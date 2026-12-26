@@ -21,11 +21,13 @@ import java.util.Locale;
 /** Telefon tarafı: müzik listesini ve istenen dosyaları verir. Telefonda hiçbir şeyi değiştirmez. */
 public final class SyncServer implements Closeable {
     public static final int PORT = 47321;
-    static final int MAGIC = 0x4D5A4531; // "MZE1"
+    static final int MAGIC = 0x4D5A4532; // "MZE2"
+    private static final int OLD_MAGIC = 0x4D5A4531; // 1.0 ve 1.1
     static final int CMD_LIST = 1, CMD_BEGIN = 2, CMD_GET = 3, CMD_DONE = 4;
 
     public interface Listener {
         void onConnected();
+        void onOldCar();
         void onBegin(int newFiles);
         void onSending(int index, String path);
         void onDisconnected();
@@ -33,13 +35,15 @@ public final class SyncServer implements Closeable {
     }
 
     private final File root;
+    private final Library library;
     private final Listener listener;
     private final ServerSocket server;
     private volatile boolean closed;
     private volatile Socket current;
 
-    public SyncServer(File root, int port, Listener listener) throws IOException {
+    public SyncServer(File root, Library library, int port, Listener listener) throws IOException {
         this.root = root;
+        this.library = library;
         this.listener = listener;
         server = new ServerSocket();
         server.setReuseAddress(true);
@@ -78,7 +82,9 @@ public final class SyncServer implements Closeable {
             s.setTcpNoDelay(true);
             DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
             DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream(), 1 << 16));
-            if (in.readInt() != MAGIC) return;
+            int magic = in.readInt();
+            if (magic == OLD_MAGIC) listener.onOldCar();
+            if (magic != MAGIC) return;
             out.writeInt(MAGIC);
             out.flush();
             greeted = true;
@@ -87,12 +93,15 @@ public final class SyncServer implements Closeable {
             while (!closed) {
                 int cmd = in.readUnsignedByte();
                 if (cmd == CMD_LIST) {
-                    List<MusicFiles.Entry> files = MusicFiles.scan(root);
+                    List<MusicFiles.Entry> files = library.scan(root);
                     out.writeInt(files.size());
                     for (MusicFiles.Entry e : files) {
                         out.writeUTF(e.path);
                         out.writeLong(e.size);
                         out.writeLong(e.modified);
+                        out.writeUTF(e.title);
+                        out.writeUTF(e.artist);
+                        out.writeLong(e.duration);
                     }
                     out.flush();
                 } else if (cmd == CMD_BEGIN) {

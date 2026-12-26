@@ -17,11 +17,25 @@ public final class MusicFiles {
         public final String path; // Music klasörüne göre, "/" ile ayrılmış
         public final long size;
         public final long modified;
+        public final String title, artist; // künye; bilinmiyorsa boş
+        public final long duration; // milisaniye; bilinmiyorsa 0
 
         public Entry(String path, long size, long modified) {
+            this(path, size, modified, "", "", 0);
+        }
+
+        public Entry(String path, long size, long modified, String title, String artist, long duration) {
             this.path = path;
             this.size = size;
             this.modified = modified;
+            this.title = clean(title);
+            this.artist = clean(artist);
+            this.duration = duration;
+        }
+
+        private static String clean(String s) {
+            if (s == null || s.equals("<unknown>")) return "";
+            return s.length() > 300 ? s.substring(0, 300) : s;
         }
 
         String name() {

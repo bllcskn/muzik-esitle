@@ -46,7 +46,8 @@ public class SyncTest {
     }
 
     static SyncClient client(Path car, long reserve) {
-        return new SyncClient(car.toFile(), reserve, new SyncClient.Listener() {
+        return new SyncClient(car.toFile(), Library.PLAIN, reserve, new SyncClient.Listener() {
+            public void onComparing(int n) {}
             public void onPlan(int n, int s, long b) {}
             public void onProgress(int i, int t, String p, long d, long tb) {}
             public void onSaved(File f) {}
@@ -84,6 +85,17 @@ public class SyncTest {
         }
     }
 
+    static MusicFiles.Entry song(String path, long size, String title, String artist, long ms) {
+        return new MusicFiles.Entry(path, size, 0, title, artist, ms);
+    }
+
+    static void same(MusicFiles.Entry phone, MusicFiles.Entry car, boolean expected, String what) {
+        Matcher m = new Matcher(), r = new Matcher();
+        m.addInFolder(car);
+        r.addInFolder(phone);
+        check(m.has(phone) == expected && r.has(car) == expected, what + (expected ? ": aynı" : ": ayrı"));
+    }
+
     public static void main(String[] x) throws Exception {
         Path tmp = Files.createTempDirectory("esitle"), phone = tmp.resolve("phone"), car = tmp.resolve("car");
         put(phone, "Şebnem Ferah/Çığlık - ığüşöç.mp3", 300_000);
@@ -101,8 +113,9 @@ public class SyncTest {
         put(car, "notlar.txt", 10);
         Map<String, Integer> carBefore = snap(car), phoneBefore = snap(phone);
 
-        server = new SyncServer(phone.toFile(), 0, new SyncServer.Listener() {
+        server = new SyncServer(phone.toFile(), Library.PLAIN, 0, new SyncServer.Listener() {
             public void onConnected() {}
+            public void onOldCar() {}
             public void onBegin(int n) {}
             public void onSending(int i, String p) {}
             public void onDisconnected() {}
@@ -157,6 +170,17 @@ public class SyncTest {
         check(SyncServer.samePrefix(new byte[]{10, 1, 2, 3}, new byte[]{10, 1, 2, 9}, 24)
                 && !SyncServer.samePrefix(new byte[]{10, 1, 2, 3}, new byte[]{10, 1, 3, 9}, 24), "yalnızca aynı ağ");
         server.close();
+
+        System.out.println("Künye karşılaştırma:");
+        MusicFiles.Entry song = song("01 - Bu Akşam Ölürüm.mp3", 5000, "Bu Akşam Ölürüm", "Murat Kekilli", 250_000);
+        same(song, song("Murat Kekilli - Bu Aksam Olurum.mp3", 9000, "", "", 251_000), true, "künye ile dosya adı");
+        same(song, song("x/parca7.flac", 9000, "BU AKŞAM ÖLÜRÜM", "murat kekilli", 249_500), true, "farklı ad ve biçim, aynı künye");
+        same(song, song("Bu Akşam Ölürüm (1).mp3", 7000, "", "", 250_000), true, "parça numarası ve (1) eki");
+        same(song, song("Bu Akşam Ölürüm.mp3", 7000, "Bu Akşam Ölürüm", "Murat Kekilli", 310_000), false, "aynı ad, farklı süre (konser kaydı)");
+        same(song, song("Bu Akşam Ölürüm.mp3", 7000, "Bu Akşam Ölürüm", "Başka Biri", 250_000), false, "aynı ad ve süre, farklı sanatçı");
+        same(song, song("Bu Akşam Ölürüm.mp3", 7000, "", "", 0), false, "süre bilinmiyorsa atlamaz");
+        same(song("a/Track 01.mp3", 1, "", "", 200_000), song("b/Track 01.mp3", 2, "", "", 260_000), false, "Track 01'ler karışmaz");
+        same(song("夜.mp3", 1, "", "", 200_000), song("朝.mp3", 2, "", "", 200_000), false, "Latin dışı adlar karışmaz");
         System.out.println("TAMAM: " + checks + " kontrol geçti");
     }
 }

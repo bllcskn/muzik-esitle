@@ -12,9 +12,7 @@ import java.io.IOException;
 import java.net.Socket;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Araç tarafı: telefonda olup araçta olmayan müzikleri kopyalar.
@@ -25,6 +23,7 @@ public final class SyncClient implements Closeable {
     static final String TEMP_DIR = ".muzikesitle";
 
     public interface Listener {
+        void onComparing(int phoneSongs);
         void onPlan(int newFiles, int skipped, long bytes);
         void onProgress(int index, int total, String path, long doneBytes, long totalBytes);
         void onSaved(File file);
@@ -40,14 +39,16 @@ public final class SyncClient implements Closeable {
     }
 
     private final File root;
+    private final Library library;
     private final long reserveBytes;
     private final Listener listener;
     private volatile boolean closed;
     private volatile Socket socket;
     private int copied; // yeniden bağlanmalar boyunca toplam
 
-    public SyncClient(File root, long reserveBytes, Listener listener) {
+    public SyncClient(File root, Library library, long reserveBytes, Listener listener) {
         this.root = root;
+        this.library = library;
         this.reserveBytes = reserveBytes;
         this.listener = listener;
     }
@@ -63,7 +64,13 @@ public final class SyncClient implements Closeable {
             DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
             out.writeInt(SyncServer.MAGIC);
             out.flush();
-            if (in.readInt() != SyncServer.MAGIC) throw new IOException("Karşıdaki uygulama tanınmadı");
+            int magic;
+            try {
+                magic = in.readInt();
+            } catch (EOFException e) { // eski sürüm yeni aracı tanımaz, bağlantıyı kapatır
+                throw new LocalException("Telefondaki uygulama kapandı ya da eski sürüm. Telefona da yeni sürümü kurup yeniden dene.");
+            }
+            if (magic != SyncServer.MAGIC) throw new LocalException("İki cihaza da aynı sürümü kur.");
 
             // Büyük arşivde telefonun listeyi hazırlaması uzun sürebilir.
             s.setSoTimeout(120_000);
@@ -72,10 +79,12 @@ public final class SyncClient implements Closeable {
             int count = in.readInt();
             List<MusicFiles.Entry> phone = new ArrayList<>();
             for (int i = 0; i < count; i++)
-                phone.add(new MusicFiles.Entry(in.readUTF(), in.readLong(), in.readLong()));
+                phone.add(new MusicFiles.Entry(in.readUTF(), in.readLong(), in.readLong(),
+                        in.readUTF(), in.readUTF(), in.readLong()));
             s.setSoTimeout(20_000);
+            listener.onComparing(count);
 
-            List<MusicFiles.Entry> missing = missing(phone, scanLocal());
+            List<MusicFiles.Entry> missing = missing(phone);
             Result r = new Result();
             r.phoneTotal = count;
             r.skipped = Math.max(0, count - missing.size() - copied);
@@ -113,26 +122,23 @@ public final class SyncClient implements Closeable {
     private List<MusicFiles.Entry> scanLocal() throws LocalException {
         if (!root.isDirectory() && !root.mkdirs()) throw new LocalException("Araçtaki müzik klasörü açılamadı");
         try {
-            return MusicFiles.scan(root);
+            return library.scan(root);
         } catch (IOException e) {
             throw new LocalException("Araçtaki müzik klasörü okunamadı");
         }
     }
 
-    /**
-     * Araçta var sayılır: aynı klasörde aynı ad (boyutu farklı olsa da) ya da
-     * başka klasörde aynı ad ve aynı boyut.
-     */
-    static List<MusicFiles.Entry> missing(List<MusicFiles.Entry> phone, List<MusicFiles.Entry> car) {
-        Set<String> paths = new HashSet<>(), songs = new HashSet<>();
-        for (MusicFiles.Entry e : car) {
-            paths.add(MusicFiles.key(e.path));
-            songs.add(MusicFiles.key(e.name()) + "/" + e.size);
-        }
+    /** Kopyalama başlamadan önce araçta gerçekten olmayanları ayırır. */
+    private List<MusicFiles.Entry> missing(List<MusicFiles.Entry> phone) throws LocalException {
+        Matcher car = new Matcher();
+        for (MusicFiles.Entry e : scanLocal()) car.addInFolder(e);
+        for (MusicFiles.Entry e : library.elsewhere(root)) car.addElsewhere(e);
         List<MusicFiles.Entry> out = new ArrayList<>();
-        for (MusicFiles.Entry e : phone)
-            if (!paths.contains(MusicFiles.key(e.path)) && !songs.contains(MusicFiles.key(e.name()) + "/" + e.size))
-                out.add(e);
+        for (MusicFiles.Entry e : phone) {
+            if (car.has(e) || new File(root, e.path).exists()) continue;
+            out.add(e);
+            car.addInFolder(e); // telefonda iki kopyası varsa biri yeter
+        }
         return out;
     }
 

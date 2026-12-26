@@ -122,9 +122,12 @@ public class SyncService extends Service {
 
     private void runPhone() throws IOException {
         final int[] total = {0};
-        final SyncServer s = new SyncServer(chosenFolder(), SyncServer.PORT, new SyncServer.Listener() {
+        final SyncServer s = new SyncServer(chosenFolder(), new MediaLibrary(this), SyncServer.PORT, new SyncServer.Listener() {
             @Override public void onConnected() {
                 show("Araç bağlandı", "Müzikler karşılaştırılıyor…", -2);
+            }
+            @Override public void onOldCar() {
+                show("Araçtaki uygulama eski", "Multimedyaya da yeni sürümü kur.", -2);
             }
             @Override public void onBegin(int newFiles) {
                 total[0] = newFiles;
@@ -167,7 +170,10 @@ public class SyncService extends Service {
     // ---- Araç: eksikleri alır ----
 
     private void runCar() throws IOException {
-        final SyncClient c = new SyncClient(chosenFolder(), RESERVE, new SyncClient.Listener() {
+        final SyncClient c = new SyncClient(chosenFolder(), new MediaLibrary(this), RESERVE, new SyncClient.Listener() {
+            @Override public void onComparing(int phoneSongs) {
+                show("Karşılaştırılıyor", "Telefondaki " + phoneSongs + " şarkıdan eksik olanlar bulunuyor…", -2);
+            }
             @Override public void onPlan(int newFiles, int skipped, long bytes) {
                 show(newFiles + " yeni şarkı", (bytes / 1_000_000) + " MB kopyalanacak", 0);
             }
