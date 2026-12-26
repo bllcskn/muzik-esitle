@@ -46,7 +46,7 @@ final class Hotspot {
             "mobilehotspot", "personalhotspot", "hotspotsettings", "mobileap", "tethersettings",
             "tetherandhotspot", "tetherwifi", "hotspot", "tether", "wifiap", "softap"};
     private static final String[] SKIP = {"dialog", "widget", "share", "qr", "provision", "help", "warning",
-            "connected", "device", "blocked", "allowed", "password", "timeout", "edit"};
+            "connected", "device", "blocked", "allowed", "password", "timeout", "edit", "test"};
     private static final String[] PACKAGES = {"settings", "wireless", "hotspot", "tether", "android.phone", "wifi", "network"};
 
     private Hotspot() {}
