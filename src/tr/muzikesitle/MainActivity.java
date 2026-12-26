@@ -2,7 +2,9 @@ package tr.muzikesitle;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -50,6 +52,9 @@ public class MainActivity extends Activity {
     private TextView updateTitle, updateDetail;
     private LinearLayout updateAction;
     private int shownUpdate;
+
+    private int hotspotTry;
+    private ComponentName hotspotOpened; // doğruluğu henüz sorulmamış ekran
 
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
@@ -344,7 +349,13 @@ public class MainActivity extends Activity {
                 ? ui.card(R.drawable.ic_wifi, "Wi-Fi", "Telefonun hotspot'una bağlan", Ui.PANEL,
                         v -> openFirst(new Intent(Settings.ACTION_WIFI_SETTINGS)))
                 : ui.card(R.drawable.ic_hotspot, "Hotspot", "Aç, araç buna bağlansın", Ui.PANEL,
-                        v -> openFirst(Hotspot.intents(this)));
+                        v -> openHotspot());
+        if (!isCar()) netCard.setOnLongClickListener(v -> {
+            Hotspot.save(this, null);
+            hotspotTry = 0;
+            openHotspot();
+            return true;
+        });
         updateCard = ui.card(R.drawable.ic_update, "Uygulama güncellemeleri", "", Ui.PANEL, v -> show(UPDATES));
 
         TextView role = ui.text(isCar() ? "Araç multimedyası · değiştir" : "Telefon · değiştir", 14, Ui.MUTED, false);
@@ -421,6 +432,49 @@ public class MainActivity extends Activity {
             final String text = s;
             handler.post(() -> target.setText(text));
         }).start();
+    }
+
+    // ---- Kişisel erişim noktası ----
+
+    private void openHotspot() {
+        ComponentName known = Hotspot.saved(this);
+        if (known != null && launch(known)) return;
+        List<ComponentName> all = Hotspot.candidates(this);
+        while (hotspotTry < all.size()) {
+            ComponentName n = all.get(hotspotTry);
+            if (launch(n)) {
+                hotspotOpened = n;
+                return;
+            }
+            hotspotTry++;
+        }
+        hotspotTry = 0;
+        StringBuilder names = new StringBuilder("Doğru ekran bulunamadı. Bu listenin görüntüsünü gönder:\n\n");
+        for (ComponentName n : all) names.append(n.flattenToShortString()).append('\n');
+        new AlertDialog.Builder(this).setTitle("Hotspot ekranı").setMessage(names)
+                .setPositiveButton("Tamam", null).show();
+    }
+
+    private boolean launch(ComponentName n) {
+        try {
+            startActivity(new Intent().setComponent(n));
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            return false;
+        }
+    }
+
+    /** Ayarlardan dönünce bir kez sorar; doğru ekran bundan sonra hep açılır. */
+    private void askHotspot() {
+        final ComponentName opened = hotspotOpened;
+        hotspotOpened = null;
+        new AlertDialog.Builder(this).setTitle("Doğru ekran açıldı mı?")
+                .setMessage("Hotspot'u açıp kapattığın ekran geldiyse bundan sonra hep o açılacak.")
+                .setPositiveButton("Evet", (d, w) -> Hotspot.save(this, opened))
+                .setNegativeButton("Hayır, başkasını dene", (d, w) -> {
+                    hotspotTry++;
+                    openHotspot();
+                }).show();
     }
 
     // ---- 5. Uygulama güncellemeleri ----
@@ -571,6 +625,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        if (hotspotOpened != null) askHotspot();
         if (screen == PERMISSION && hasPermission()) next(); // izin ayarlardan verilmiş olabilir
         if (button != null || updateTitle != null) {
             handler.removeCallbacks(refresh);

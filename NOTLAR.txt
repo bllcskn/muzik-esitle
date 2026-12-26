@@ -1,1 +1,1 @@
-Güncellemeler artık doğrudan GitHub'dan geliyor.
+Hotspot kartı artık doğru ekranı açıyor ve seçimini hatırlıyor.

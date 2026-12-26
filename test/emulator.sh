@@ -52,7 +52,7 @@ surum() { # yerel güncelleme sunucusuna bakan deneme derlemesi: kod ad çıktı
   sed -i 's#https://github[^"]*#http://10.0.2.2:8000/#' build/k/src/tr/muzikesitle/Updater.java
   sed -i "s/versionCode=\"[0-9]*\"/versionCode=\"$1\"/; s/versionName=\"[^\"]*\"/versionName=\"$2\"/; s/<application/<application android:usesCleartextTraffic=\"true\"/" build/k/AndroidManifest.xml
   build/k/build.sh >/dev/null; mkdir -p "$(dirname "$3")"; cp build/k/MuzikEsitle.apk "$3"; }
-surum 4 1.3 build/a.apk; surum 99 9.9 build/www/yeni.apk
+surum 6 1.5 build/a.apk; surum 99 9.9 build/www/yeni.apk
 printf '{"versionCode":99,"versionName":"9.9","apk":"yeni.apk","sha256":"%s","notes":"Deneme notu."}' "$(sha256sum build/www/yeni.apk | cut -d' ' -f1)" > build/www/surum.json
 python3 -m http.server 8000 -d build/www >/dev/null 2>&1 &
 adb install -r build/a.apk
@@ -96,7 +96,9 @@ else
   wait $S; cat build/pull.txt; grep -q 'bitti 5 1 0' build/pull.txt
   diff -r pc car; shot 7-bitti 3
 fi
-[ "$MODE" = telefon ] && { tap Hotspot; shot 8-hotspot 5; adb shell dumpsys activity activities | grep -m1 -i resumedactivity; adb shell am start -W -n $PKG/.MainActivity; }
+[ "$MODE" = telefon ] && { tap Hotspot; shot 8-hotspot 5; adb shell dumpsys activity activities | grep -m1 -i resumedactivity; adb shell am start -W -n $PKG/.MainActivity; shot 8-soru 3
+  tap "Hayır, başkasını dene"; shot 8-hotspot2 5; adb shell am start -W -n $PKG/.MainActivity; sleep 2; tap Evet; sleep 1
+  tap Hotspot; shot 8-hotspot3 4; adb shell am start -W -n $PKG/.MainActivity; sleep 2; }
 tap "Uygulama güncellemeleri"; shot 9-guncelleme 4
 tap "İndir ve kur"; shot 9-kurulum 6
 DENEME="1 1 1 1" tap Update
