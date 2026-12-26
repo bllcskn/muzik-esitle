@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Kullanım: emulator.sh arac|telefon  — gerçek Android'de kurar, dokunur, eşitler, görüntü alır.
 set -euxo pipefail
+export ANDROID_AVD_HOME=$PWD/build/avd; mkdir -p "$ANDROID_AVD_HOME"
 MODE=$1; PKG=tr.muzikesitle; SHOTS=$PWD/shots; mkdir -p "$SHOTS" build/t
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | tail -1):$PATH"
 if [ "$MODE" = arac ]; then IMG="system-images;android-31;default;x86_64"; W=1280 H=800 D=160
 else IMG="system-images;android-35;google_apis;x86_64"; W=1080 H=2340 D=420; fi
 sdkmanager "$IMG" >/dev/null
 echo no | avdmanager create avd -n t -k "$IMG" --force
-CFG=$(find ~/.android ~/.config/.android -path '*t.avd/config.ini' 2>/dev/null | head -1)
+CFG=$ANDROID_AVD_HOME/t.avd/config.ini
 sed -i '/hw.lcd/d;/hw.initialOrientation/d;/hw.ramSize/d;/hw.keyboard=/d' "$CFG"
 printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=3072\nhw.keyboard=yes\n' $W $H $D >> "$CFG"
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >build/emu.log 2>&1 &
