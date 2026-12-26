@@ -1,0 +1,1 @@
+Güncellemeler artık doğrudan GitHub'dan geliyor.
