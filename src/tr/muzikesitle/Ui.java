@@ -86,9 +86,9 @@ final class Ui {
     LinearLayout card(int iconRes, String title, String sub, int color, View.OnClickListener click) {
         LinearLayout r = row();
         r.setBackground(surface(color, 18));
-        r.setMinimumHeight(px(car ? 92 : 76));
+        r.setMinimumHeight(px(car ? 100 : 76));
         r.setPadding(px(18), px(12), px(14), px(12));
-        r.addView(icon(iconRes, color == ACCENT ? FG : ACCENT, car ? 50 : 32));
+        r.addView(icon(iconRes, color == ACCENT ? FG : ACCENT, car ? 64 : 32));
         LinearLayout texts = column();
         texts.setPadding(px(16), 0, px(8), 0);
         TextView t = text(title, car ? 23 : 17, FG, true);
@@ -103,7 +103,7 @@ final class Ui {
             texts.addView(s);
         }
         r.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        if (color != ACCENT) r.addView(icon(R.drawable.ic_chevron, MUTED, car ? 34 : 24));
+        if (color != ACCENT) r.addView(icon(R.drawable.ic_chevron, MUTED, car ? 40 : 24));
         r.setOnClickListener(click);
         r.setFocusable(true);
         return r;

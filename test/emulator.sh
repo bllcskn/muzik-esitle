@@ -61,7 +61,8 @@ if [ "$MODE" = arac ]; then
   rm -rf got; adb pull /sdcard/Music got
   cmp "pc/uzun.flac" got/uzun.flac; cmp "pc/Şebnem Ferah/Çığlık - ığüşöç.mp3" "got/Şebnem Ferah/Çığlık - ığüşöç.mp3"
   cmp build/ortak.mp3 got/ortak.mp3; cmp build/arac.mp3 got/Rock/arac.mp3
-  test "$(find got -type f | wc -l)" = 4
+  find got -type f; test ! -e got/.muzikesitle
+  test "$(find got -type f -not -path '*/.*' | wc -l)" = 4
 else
   adb push pc/. /sdcard/Music/; adb shell am start -W -n $PKG/.MainActivity; shot 1-cihaz 4
   tap "Telefon"; shot 2-izin 4
