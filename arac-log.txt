@@ -1,0 +1,60 @@
+12-27 18:30:23.615  2624  2624 D AndroidRuntime: Shutting down VM
+12-27 18:30:24.482  2159  2159 I ActivityThread: Schedule relaunch activity: tr.muzikesitle.MainActivity
+12-27 18:30:27.637  2653  2653 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 18:30:27.642  2653  2653 I AndroidRuntime: Using default boot image
+12-27 18:30:27.642  2653  2653 I AndroidRuntime: Leaving lock profiling enabled
+12-27 18:30:27.707  2653  2653 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 18:30:28.720  2653  2653 D AndroidRuntime: Shutting down VM
+12-27 18:30:31.698  2680  2680 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 18:30:31.700  2680  2680 I AndroidRuntime: Using default boot image
+12-27 18:30:31.700  2680  2680 I AndroidRuntime: Leaving lock profiling enabled
+12-27 18:30:31.745  2680  2680 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 18:30:32.753  2680  2680 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@6d968; boundsInParent: Rect(0, 0 - 1212, 0); boundsInScreen: Rect(34, 675 - 1246, 675); packageName: tr.muzikesitle; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-27 18:30:32.756  2680  2680 D AndroidRuntime: Shutting down VM
+12-27 18:30:53.971  2744  2744 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 18:30:53.972  2744  2744 I AndroidRuntime: Using default boot image
+12-27 18:30:53.972  2744  2744 I AndroidRuntime: Leaving lock profiling enabled
+12-27 18:30:54.021  2744  2744 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 18:30:55.032  2744  2744 D AndroidRuntime: Shutting down VM
+12-27 18:30:55.937  2766  2766 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 18:30:55.940  2766  2766 I AndroidRuntime: Using default boot image
+12-27 18:30:55.940  2766  2766 I AndroidRuntime: Leaving lock profiling enabled
+12-27 18:30:56.018  2766  2766 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 18:30:57.026  2766  2766 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@798e6; boundsInParent: Rect(0, 0 - 1212, 0); boundsInScreen: Rect(34, 675 - 1246, 675); packageName: tr.muzikesitle; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-27 18:30:57.029  2766  2766 D AndroidRuntime: Shutting down VM
+12-27 18:31:02.023  2797  2797 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 18:31:02.025  2797  2797 I AndroidRuntime: Using default boot image
+12-27 18:31:02.025  2797  2797 I AndroidRuntime: Leaving lock profiling enabled
+12-27 18:31:02.071  2797  2797 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 18:31:03.083  2797  2797 D AndroidRuntime: Shutting down VM
+12-27 18:31:10.055  2842  2842 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 18:31:10.057  2842  2842 I AndroidRuntime: Using default boot image
+12-27 18:31:10.057  2842  2842 I AndroidRuntime: Leaving lock profiling enabled
+12-27 18:31:10.104  2842  2842 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 18:31:11.115  2842  2842 D AndroidRuntime: Shutting down VM
+12-27 18:31:12.104   536   599 I PackageManager: Update package tr.muzikesitle code path from /data/app/~~NOJ5Ig6hmLKQH27N5l0AxA==/tr.muzikesitle-SzammjuNXc2ERKCFxzRPlw== to /data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ==; Retain data and using new
+12-27 18:31:12.108   536   578 I ActivityManager: Force stopping tr.muzikesitle appid=10105 user=-1: installPackageLI
+12-27 18:31:12.136   536   578 I ActivityManager: Killing 2159:tr.muzikesitle/u0a105 (adj 102): stop tr.muzikesitle due to installPackageLI
+12-27 18:31:12.137   536   578 W ActivityTaskManager: Force removing ActivityRecord{6596054 u0 tr.muzikesitle/.MainActivity t13 f}}: app died, no saved state
+12-27 18:31:12.152   536   599 I PackageDexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ==/base.apk pkg=tr.muzikesitle isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ==/oat classLoaderContext=PCL[]{PCL[/system/framework/android.test.base.jar]}
+12-27 18:31:12.152   472   472 V installd: DexInv: --- BEGIN '/data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ==/base.apk' ---
+12-27 18:31:12.152   472   472 V installd: Running /apex/com.android.art/bin/dex2oat64 in=base.apk out=/data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ==/oat/x86_64/base.odex
+12-27 18:31:12.162  2865  2865 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=8 --zip-location=base.apk --oat-fd=9 --oat-location=/data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ==/oat/x86_64/base.odex --input-vdex-fd=-1 --output-vdex-fd=10 --swap-fd=11 --classpath-dir=/data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ== --class-loader-context=PCL[]{PCL[/system/framework/android.test.base.jar]} --compact-dex-level=none --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=speed-profile --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:29 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m
+12-27 18:31:12.162  2865  2865 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --input-vdex-fd=-1 --output-vdex-fd=10 --classpath-dir=/data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ== --class-loader-context=PCL[]{PCL[/system/framework/android.test.base.jar]} --compact-dex-level=none --compiler-filter=speed-profile --compilation-reason=install --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info
+12-27 18:31:12.165   536  1363 V ActivityManager: Got obituary of 2159:tr.muzikesitle
+12-27 18:31:12.178   536  1449 I WindowManager: WIN DEATH: Window{36a0052 u0 tr.muzikesitle/tr.muzikesitle.MainActivity}
+12-27 18:31:12.178   536  1449 W InputManager-JNI: Input channel object '36a0052 tr.muzikesitle/tr.muzikesitle.MainActivity (client)' was disposed without first being removed with the input manager!
+12-27 18:31:12.403   472   472 V installd: DexInv: --- END '/data/app/~~gYPZvisKzWvq_DuXsKOYOg==/tr.muzikesitle-agrB9caSD95BHkrcshqQFQ==/base.apk' (success) ---
+12-27 18:31:12.464   536   599 I ActivityManager: Force stopping tr.muzikesitle appid=10105 user=0: pkg removed
+12-27 18:31:12.491  1273  1273 I MediaProvider: Invalidating LocalCallingIdentity cache for package tr.muzikesitle. Reason: package android.intent.action.PACKAGE_REMOVED
+12-27 18:31:12.510  1273  1273 I MediaProvider: Invalidating LocalCallingIdentity cache for package tr.muzikesitle. Reason: package android.intent.action.PACKAGE_ADDED
+12-27 18:31:12.516   536   567 D CompanionDeviceManagerService: onPackageModified(packageName = tr.muzikesitle)
+12-27 18:31:12.517   536   578 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:tr.muzikesitle flg=0x4000010 (has extras) } to com.android.gallery3d/.app.PackagesMonitor
+12-27 18:31:12.517   536   578 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:tr.muzikesitle flg=0x4000010 (has extras) } to com.android.packageinstaller/.PackageInstalledReceiver
+12-27 18:31:12.517   536   578 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:tr.muzikesitle flg=0x4000010 (has extras) } to com.android.gallery3d/.app.PackagesMonitor
+12-27 18:31:12.519   536   536 I Telecom : CarModeTracker: Package tr.muzikesitle is not tracked.: SSH.oR@AJ8
+12-27 18:31:12.521   741   741 D MediaPlayerList: Name of package changed: tr.muzikesitle
+12-27 18:31:12.625  2876  2876 W tr.muzikesitle: Unexpected CPU variant for X86 using defaults: x86_64
+12-27 18:31:12.661   925   925 D ImsResolver: maybeAddedImsService, packageName: tr.muzikesitle
+12-27 18:31:12.686   536  2868 I ActivityManager: Start proc 2876:tr.muzikesitle/u0a105 for broadcast {tr.muzikesitle/tr.muzikesitle.Updater$Result}
+12-27 18:31:12.705  2876  2876 V GraphicsEnvironment: ANGLE Developer option for 'tr.muzikesitle' set to: 'default'
