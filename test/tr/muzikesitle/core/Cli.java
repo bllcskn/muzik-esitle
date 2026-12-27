@@ -34,6 +34,7 @@ public class Cli {
 
     public static void main(String[] a) throws Exception {
         if (a[0].equals("serve")) {
+            opts = new Options(Options.HIGH, true, true, 1); // tercih telefonda yapılmış gibi
             new SyncServer(new File(a[1]), new Tsv(a[2]), STORE, SyncServer.PORT, new SyncServer.Listener() {
                 public void onConnected() { System.out.println("baglandi"); }
                 public void onOldCar() { }

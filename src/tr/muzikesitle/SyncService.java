@@ -46,8 +46,8 @@ public class SyncService extends Service {
 
     /** Ekranın gösterdiği durum. */
     static volatile boolean running;
-    static volatile String title = "";
-    static volatile String detail = "";
+    static volatile Lang.Say title; // null: henüz bir şey yapılmadı
+    static volatile Lang.Say detail;
     static volatile int percent = -1; // -1: çubuk yok, -2: belirsiz
 
     private volatile boolean stopped;
@@ -80,15 +80,15 @@ public class SyncService extends Service {
     }
 
     static void clear() {
-        title = "";
-        detail = "";
+        title = null;
+        detail = null;
         percent = -1;
         success = false;
     }
 
     private File chosenFolder() throws IOException {
         File f = folder(this);
-        if (f == null || !f.isDirectory()) throw new IOException("Seçili klasör bulunamadı. Klasörü yeniden seç.");
+        if (f == null || !f.isDirectory()) throw new IOException("@folder");
         return f;
     }
 
@@ -100,7 +100,7 @@ public class SyncService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || ACTION_STOP.equals(intent.getAction())) {
-            if (running) show("Durduruldu", "Yarım kalan şarkı sonraki seferde devam eder.", -1);
+            if (running) show(c -> c.getString(R.string.s_stopped), c -> c.getString(R.string.s_stopped_sub), -1);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -108,9 +108,8 @@ public class SyncService extends Service {
         running = true;
         lastActivity = System.currentTimeMillis();
         final boolean car = intent.getBooleanExtra(EXTRA_CAR, false);
-        show(car ? "Telefon bekleniyor" : "Araç bekleniyor",
-                car ? "Telefonda hotspot'u aç, uygulamada EŞİTLE'ye dokun."
-                    : "Multimedyada Müzik Eşitle'yi aç.", -2);
+        show(c -> c.getString(car ? R.string.s_wait_phone : R.string.s_wait_car),
+                c -> c.getString(car ? R.string.s_wait_phone_sub : R.string.s_wait_car_sub), -2);
         startForeground(1, notification());
 
         wake = ((PowerManager) getSystemService(POWER_SERVICE))
@@ -124,7 +123,7 @@ public class SyncService extends Service {
             try {
                 if (car) runCar(); else runPhone();
             } catch (IOException | RuntimeException e) {
-                if (!stopped) show("Eşitleme durdu", String.valueOf(e.getMessage()), -1);
+                if (!stopped) show(c -> c.getString(R.string.s_failed), c -> Lang.reason(c, e.getMessage()), -1);
             }
             stopSelf();
         }, "esitleme").start();
@@ -137,20 +136,21 @@ public class SyncService extends Service {
         final Speed speed = new Speed();
         final SyncServer s = new SyncServer(chosenFolder(), new MediaLibrary(this), new Prefs(this), SyncServer.PORT, new SyncServer.Listener() {
             @Override public void onConnected() {
-                show("Araç bağlandı", "Müzikler karşılaştırılıyor…", -2);
+                show(c -> c.getString(R.string.s_connected), c -> c.getString(R.string.s_comparing_sub), -2);
             }
             @Override public void onOldCar() {
-                show("Araçtaki uygulama eski", "Multimedyaya da yeni sürümü kur.", -2);
+                show(c -> c.getString(R.string.s_old_car), c -> c.getString(R.string.s_old_car_sub), -2);
             }
             @Override public void onWaiting() {
-                show("Araçta onay bekleniyor", "Kopyalanacak şarkılar araç ekranında listelendi.", -2);
+                show(c -> c.getString(R.string.s_approval), c -> c.getString(R.string.s_approval_sub), -2);
             }
             @Override public void onProgress(int index, int count, String path, long done, long total) {
-                show("Gönderiliyor: " + index + " / " + count, speed.text(done, total) + "\n" + fileName(path),
+                final Lang.Say rate = speed.text(done, total);
+                show(c -> c.getString(R.string.s_sending, index, count), c -> rate.in(c) + "\n" + fileName(path),
                         total == 0 ? 0 : (int) (done * 100 / total));
             }
             @Override public void onDisconnected() {
-                show("Bağlantı koptu", "Araç yeniden bağlanınca kaldığı yerden devam eder.", -2);
+                show(c -> c.getString(R.string.s_lost), c -> c.getString(R.string.s_lost_phone), -2);
             }
             @Override public void onDone(Report report) {
                 new Prefs(SyncService.this).save(report);
@@ -166,7 +166,7 @@ public class SyncService extends Service {
                     Thread.sleep(5000);
                     // Büyük bir dosya sürerken durum değişmez; süreyi yalnızca beklerken işlet.
                     if (percent == -2 && System.currentTimeMillis() - lastActivity > WAIT_MS) {
-                        show("Araç bulunamadı", "Hotspot açık mı ve araç ona bağlı mı, kontrol et.", -1);
+                        show(c -> c.getString(R.string.s_no_car), c -> c.getString(R.string.s_no_car_sub), -1);
                         s.close();
                         return;
                     }
@@ -192,7 +192,7 @@ public class SyncService extends Service {
             private long asked;
             private Plan shown;
             @Override public void onComparing(int phoneSongs) {
-                show("Karşılaştırılıyor", "Telefondaki " + phoneSongs + " şarkıdan eksik olanlar bulunuyor…", -2);
+                show(x -> x.getString(R.string.s_comparing), x -> Lang.count(x, R.plurals.s_comparing_n, phoneSongs), -2);
             }
             @Override public Set<Plan.Item> choose(Plan plan, Options options) {
                 if (shown != plan) {
@@ -209,7 +209,7 @@ public class SyncService extends Service {
                     choice = null;
                     preview = plan;
                     asked = System.currentTimeMillis();
-                    show("Onayını bekliyor", plan.items.size() + " şarkı listelendi.", -2);
+                    show(x -> x.getString(R.string.s_ask), x -> Lang.count(x, R.plurals.s_listed, plan.items.size()), -2);
                 }
                 Set<Plan.Item> selected = choice;
                 if (selected != null) {
@@ -224,11 +224,12 @@ public class SyncService extends Service {
                 return client;
             }
             @Override public void onProgress(int index, int count, String path, long done, long all) {
-                show("Kopyalanıyor: " + index + " / " + count, speed.text(done, all) + "\n" + fileName(path),
+                final Lang.Say rate = speed.text(done, all);
+                show(x -> x.getString(R.string.s_copying, index, count), x -> rate.in(x) + "\n" + fileName(path),
                         all == 0 ? 0 : (int) (done * 100 / all));
             }
             @Override public void onExtras() {
-                show("Son dosyalar", "Çalma listeleri, sözler ve kapaklar…", -2);
+                show(x -> x.getString(R.string.s_extras), x -> x.getString(R.string.s_extras_sub), -2);
             }
             @Override public void onRemoved(File file) {
                 onSaved(file); // silinen dosya taranınca kitaplıktan düşer
@@ -246,7 +247,7 @@ public class SyncService extends Service {
                 try {
                     Report r = c.sync(s);
                     store.save(r);
-                    if (r.phoneTotal == 0) show("Telefonda müzik bulunamadı", "Telefonda seçtiğin klasör boş görünüyor.", -1);
+                    if (r.phoneTotal == 0) show(x -> x.getString(R.string.s_empty), x -> x.getString(R.string.s_empty_sub), -1);
                     else showResult(r);
                     return;
                 } catch (SyncClient.LocalException e) {
@@ -256,19 +257,19 @@ public class SyncService extends Service {
                     boolean waiting = preview != null;
                     preview = null;
                     if (stopped) {
-                        saveUnfinished(c, "Eşitleme durduruldu.");
+                        saveUnfinished(c, "@stopped");
                         return;
                     }
-                    if (waiting && "Durduruldu".equals(e.getMessage())) {
-                        show("Onay verilmedi", "Hazır olunca yeniden eşitle.", -1);
+                    if (waiting && "@stopped".equals(e.getMessage())) {
+                        show(x -> x.getString(R.string.s_not_approved), x -> x.getString(R.string.s_not_approved_sub), -1);
                         return;
                     }
-                    show("Bağlantı koptu", "Yeniden deneniyor…", -2);
+                    show(x -> x.getString(R.string.s_lost), x -> x.getString(R.string.s_retry), -2);
                 }
             }
             if (System.currentTimeMillis() - lastActivity > WAIT_MS) {
-                saveUnfinished(c, "Bağlantı koptu.");
-                show("Telefon bulunamadı", "Araç, telefonun hotspot'una bağlı mı, kontrol et.", -1);
+                saveUnfinished(c, "@lost");
+                show(x -> x.getString(R.string.s_no_phone), x -> x.getString(R.string.s_no_car_sub), -1);
                 return;
             }
             try {
@@ -314,15 +315,18 @@ public class SyncService extends Service {
     }
 
     private void showResult(Report r) {
-        String t = r.copied() == 0 ? r.failed.isEmpty() ? "Her şey güncel" : "Bazı dosyalar kopyalanamadı"
-                : r.added.isEmpty() ? r.replaced.size() + " şarkı değiştirildi" : r.added.size() + " yeni şarkı eklendi";
-        List<String> d = new ArrayList<>();
-        if (!r.added.isEmpty() && !r.replaced.isEmpty()) d.add(r.replaced.size() + " şarkı değiştirildi.");
-        if (r.skipped > 0) d.add(r.skipped + " şarkı zaten vardı, atlandı.");
-        if (r.declined > 0) d.add(r.declined + " şarkı seçilmedi.");
-        if (r.extras > 0) d.add(r.extras + " liste, söz veya kapak eklendi.");
-        if (!r.failed.isEmpty()) d.add(r.failed.size() + " dosya kopyalanamadı; nedeni Ayarlar > Son eşitlemeler'de.");
-        show(t, TextUtils.join(" ", d), -1);
+        final int added = r.added.size(), replaced = r.replaced.size(), failed = r.failed.size();
+        final int skipped = r.skipped, declined = r.declined, extras = r.extras;
+        show(c -> added > 0 ? Lang.count(c, R.plurals.r_added, added) : replaced > 0 ? Lang.count(c, R.plurals.r_replaced, replaced)
+                : c.getString(failed == 0 ? R.string.r_current : R.string.r_some_failed), c -> {
+            List<String> d = new ArrayList<>();
+            if (added > 0 && replaced > 0) d.add(Lang.count(c, R.plurals.r_replaced, replaced) + ".");
+            if (skipped > 0) d.add(Lang.count(c, R.plurals.r_skipped, skipped));
+            if (declined > 0) d.add(Lang.count(c, R.plurals.r_declined, declined));
+            if (extras > 0) d.add(Lang.count(c, R.plurals.r_extras, extras));
+            if (failed > 0) d.add(Lang.count(c, R.plurals.r_failed, failed));
+            return TextUtils.join(" ", d);
+        }, -1);
         success = r.failed.isEmpty();
     }
 
@@ -332,9 +336,9 @@ public class SyncService extends Service {
 
     private long lastNotified;
 
-    private synchronized void show(String t, String d, int p) {
+    private synchronized void show(Lang.Say t, Lang.Say d, int p) {
         if (stopped) return;
-        boolean changed = !t.equals(title);
+        boolean changed = title == null || !t.in(this).equals(title.in(this));
         title = t;
         detail = d;
         percent = p;
@@ -346,15 +350,21 @@ public class SyncService extends Service {
         }
     }
 
+    /** Android 13 ve sonrasında bildirim izni penceresi, kanal ilk kez oluşturulunca açılır. */
+    static void createChannel(Context context) {
+        Context c = Lang.wrap(context);
+        ((NotificationManager) context.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.channel), NotificationManager.IMPORTANCE_LOW));
+    }
+
     private Notification notification() {
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Eşitleme", NotificationManager.IMPORTANCE_LOW));
+        Context c = Lang.wrap(this);
+        createChannel(this);
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_note)
-                .setContentTitle(title)
-                .setContentText(detail)
+                .setContentTitle(title.in(c))
+                .setContentText(detail.in(c))
                 .setContentIntent(open)
                 .setOngoing(true)
                 .build();

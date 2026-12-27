@@ -192,7 +192,7 @@ public class SyncTest {
         put(phone, "sigmaz.mp3", 5000);
         String msg = null;
         try { client(car, Long.MAX_VALUE / 2).sync(direct()); } catch (SyncClient.LocalException e) { msg = e.getMessage(); }
-        check(msg != null && msg.contains("yer kalmadı"), "yer yoksa durdu: " + msg);
+        check(msg != null && msg.startsWith("@no_space|"), "yer yoksa durdu: " + msg);
         for (String bad : new String[]{"../a.mp3", "/etc/a.mp3", "a/../../b.mp3", ".gizli/a.mp3", "foto.jpg", ""}) {
             boolean refused = false;
             try { MusicFiles.resolve(phone.toFile(), bad); } catch (IOException e) { refused = true; }
@@ -234,8 +234,6 @@ public class SyncTest {
         check(r.replaced.size() == 1 && Arrays.equals(Files.readAllBytes(car.resolve("Rock/yol.mp3")), better), "aynı adlı dosyanın iyisi yerine geçti");
         r = client(car, 0).sync(direct());
         check(r.copied() == 0, "sonraki eşitleme bir şey yapmadı");
-        check(Options.newer(new Options(1, true, true, 2), new Options(2, true, true, 3)).priority == 2
-                && Options.newer(new Options(1, true, true, 3), new Options(2, true, true, 3)).priority == 1, "son değişen ayar geçerli, eşitlikte telefon");
 
         System.out.println("Liste, söz, kapak:");
         opts = new Options(Options.KEEP, false, true, 4);

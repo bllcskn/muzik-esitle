@@ -4,7 +4,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
-/** Eşitleme tercihleri. Hangi cihazda değiştirilirse değiştirilsin, bağlanınca ikisine de geçer. */
+/** Eşitleme tercihleri. Telefonda seçilir, bağlanınca araca geçer. */
 public final class Options {
     public static final int KEEP = 0, HIGH = 1, SMALL = 2;
 
@@ -22,11 +22,6 @@ public final class Options {
         this.preview = preview;
         this.extras = extras;
         this.revision = revision;
-    }
-
-    /** Son değiştirilen geçerlidir. Eşitlikte telefon esas alınır; saatler farklı olabileceği için sayaç kullanılır. */
-    static Options newer(Options phone, Options car) {
-        return car.revision > phone.revision ? car : phone;
     }
 
     void write(DataOutputStream out) throws IOException {

@@ -40,9 +40,11 @@ jobs:
           if gh release view "v$AD" >/dev/null 2>&1; then echo "v$AD zaten yayında; yeni sürüm için sürüm numarasını artır."; exit 0; fi
           APK="MuzikEsitle-$AD.apk"
           cp MuzikEsitle.apk "$APK"
-          awk -v v="## $AD " 'index($0,"## ")==1{p=index($0" ",v)==1;next} p' CHANGELOG.md | sed '/./,$!d' > NOTLAR.txt
-          test -s NOTLAR.txt || { echo "CHANGELOG.md içinde $AD bölümü yok"; exit 1; }
-          jq -n --argjson k "$KOD" --arg a "$AD" --arg f "$APK" --arg s "$(sha256sum "$APK" | cut -d' ' -f1)" --rawfile n NOTLAR.txt \
-            '{versionCode:$k,versionName:$a,apk:$f,sha256:$s,notes:($n|rtrimstr("\n"))}' > surum.json
+          bolum() { awk -v v="## $AD " 'index($0,"## ")==1{p=index($0" ",v)==1;next} p' "$1" | sed '/./,$!d'; }
+          bolum CHANGELOG.md > NOTLAR.txt; bolum CHANGELOG.en.md > NOTLAR.en.txt
+          test -s NOTLAR.txt && test -s NOTLAR.en.txt || { echo "Değişiklik günlüklerinde $AD bölümü yok"; exit 1; }
+          { cat NOTLAR.txt; printf '\n---\n\n**English**\n\n'; cat NOTLAR.en.txt; } > YAYIN.md
+          jq -n --argjson k "$KOD" --arg a "$AD" --arg f "$APK" --arg s "$(sha256sum "$APK" | cut -d' ' -f1)" --rawfile n NOTLAR.txt --rawfile e NOTLAR.en.txt \
+            '{versionCode:$k,versionName:$a,apk:$f,sha256:$s,notes:($n|rtrimstr("\n")),notesEn:($e|rtrimstr("\n"))}' > surum.json
           cat surum.json
-          gh release create "v$AD" "$APK" surum.json --target "$GITHUB_SHA" --title "Müzik Eşitle $AD" --notes-file NOTLAR.txt
+          gh release create "v$AD" "$APK" surum.json --target "$GITHUB_SHA" --title "Müzik Eşitle / Music Sync $AD" --notes-file YAYIN.md

@@ -1,18 +1,29 @@
 # Değişiklik günlüğü
 
+[English](CHANGELOG.en.md)
+
+## 1.8 (27.12.2026)
+
+- Uygulama Türkçe ve İngilizce kullanılabiliyor. Sistem diliyle açılıyor, dil Ayarlar'dan değiştirilebiliyor.
+- Ana ekrandaki kartlar durumu renkli daireyle gösteriyor: klasör seçimi, telefonda hotspot, araçta Wi-Fi.
+- Hotspot ve Wi-Fi kartları artık ayar ekranı açmıyor, yalnızca durumu bildiriyor.
+- İlk açılışta gerekli izinler tek ekranda açıklanıyor.
+- Araçtaki ayarlar sadeleşti: dil, hedef klasör ve güncelleme. Eşitleme tercihleri telefonda.
+- Uygulamanın dili yenilendi.
+
 ## 1.7 (27.12.2026)
 
-- Kopyalamadan önce liste: istemediğin şarkının işaretini kaldırırsın, sonraki eşitlemede de işaretsiz gelir.
+- Şarkılar aktarılmadan önce listeleniyor; işareti kaldırılan şarkı sonraki eşitlemede de işaretsiz geliyor.
 - Sağ üstteki çarktan açılan Ayarlar.
-- Aynı şarkının iki farklı hali için öncelik: araçtakini koru, yüksek kalite veya düşük boyut. Yüksek kalitede araçtaki düşük kaliteli dosya silinip yerine kalitelisi konur.
-- Aktarım hızı ve kalan süre. Telefondaki yüzde artık veri miktarına göre ilerliyor.
-- Son eşitlemeler: eklenenler, değişenler ve kopyalanamayanların nedeni.
-- Çalma listeleri, şarkı sözleri ve albüm kapakları da kopyalanıyor.
-- Telefonda da araçta da 1.7 kurulu olmalı; eski sürümlerle birlikte çalışmaz.
+- Aynı şarkının iki farklı hali için öncelik: araçtaki korunsun, yüksek kalite veya düşük boyut. Yüksek kalitede araçtaki düşük kaliteli dosya silinip yerine kalitelisi konuyor.
+- Aktarım hızı ve kalan süre.
+- Son eşitlemeler: eklenenler, değiştirilenler ve aktarılamayanların nedeni.
+- Çalma listeleri, şarkı sözleri ve albüm kapakları da aktarılıyor.
+- 1.6 ve öncesiyle birlikte çalışmaz; iki cihazın da güncellenmesi gerekir.
 
 ## 1.6 (27.12.2026)
 
-- Hotspot kartı, ekranı telefonda görünen başlığından buluyor; bulamazsa listeden seçtiriyor.
+- Hotspot kartı, ekranı telefonda görünen başlığından buluyor.
 - Güncelleme ekranında her sürümün değişiklikleri görünüyor.
 
 ## 1.5 (27.12.2026)
@@ -22,23 +33,21 @@
 ## 1.4 (27.12.2026)
 
 - Güncellemeler doğrudan GitHub'dan geliyor.
-- İmza anahtarı değişti: 1.3 ve öncesini silip yeniden kurmak gerekiyor.
+- İmza anahtarı değişti: 1.3 ve öncesinin silinip uygulamanın yeniden kurulması gerekiyor.
 
 ## 1.3 (27.12.2026)
 
-- Uygulama içinden güncelleme.
-- Hotspot ayarlarına kısayol.
-- Yeni uygulama simgesi.
+- Uygulama içinden güncelleme, hotspot kısayolu ve yeni simge.
 
 ## 1.2 (27.12.2026)
 
-- Şarkılar kopyalanmadan önce dosya adı, künye ve süreyle karşılaştırılıyor; araçta olanlar atlanıyor.
+- Şarkılar aktarılmadan önce dosya adı, künye ve süreyle karşılaştırılıyor; araçta olanlar atlanıyor.
 
 ## 1.1 (27.12.2026)
 
 - Telefonda ve araçta klasör seçimi.
-- Yeni arayüz; araç ekranı için büyük simgeli yatay düzen.
+- Yeni arayüz ve araç ekranı için büyük simgeli yatay düzen.
 
 ## 1.0 (26.12.2026)
 
-- İlk sürüm: telefondan araca, yalnızca eksik şarkıları kopyalama.
+- İlk sürüm: telefondan araca, yalnızca eksik şarkıların aktarılması.

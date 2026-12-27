@@ -18,14 +18,17 @@ class SyncButton extends View {
     private final Drawable sync, check;
     private boolean running, success;
     private int percent = -1;
+    private final String syncText, stopText;
 
     SyncButton(Context c) {
         super(c);
+        syncText = c.getString(R.string.sync);
+        stopText = c.getString(R.string.stop);
         sync = c.getDrawable(R.drawable.ic_sync);
         check = c.getDrawable(R.drawable.ic_check);
         setClickable(true);
         setFocusable(true);
-        setContentDescription("EŞİTLE");
+        setContentDescription(syncText);
     }
 
     void setState(boolean running, boolean success, int percent) {
@@ -33,7 +36,7 @@ class SyncButton extends View {
         this.running = running;
         this.success = success;
         this.percent = percent;
-        setContentDescription(running ? "DURDUR" : "EŞİTLE");
+        setContentDescription(running ? stopText : syncText);
         invalidate();
     }
 
@@ -83,7 +86,7 @@ class SyncButton extends View {
         paint.setTypeface(Typeface.DEFAULT_BOLD);
         if (running && percent >= 0) {
             paint.setTextSize(w * 0.19f);
-            c.drawText("%" + percent, cx, cy + w * 0.04f, paint);
+            c.drawText(getContext().getString(R.string.percent, percent), cx, cy + w * 0.04f, paint);
         } else {
             Drawable d = success && !running ? check : sync;
             int half = Math.round(w * 0.145f), dy = Math.round(cy - w * 0.06f);
@@ -92,6 +95,6 @@ class SyncButton extends View {
         }
         paint.setTextSize(w * (running ? 0.062f : 0.085f));
         if (running) paint.setColor(Ui.MUTED);
-        c.drawText(running ? "DURDUR" : "EŞİTLE", cx, cy + w * 0.2f, paint);
+        c.drawText(running ? stopText : syncText, cx, cy + w * 0.2f, paint);
     }
 }

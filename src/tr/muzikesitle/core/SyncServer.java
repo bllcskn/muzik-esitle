@@ -90,10 +90,10 @@ public final class SyncServer implements Closeable {
             if (magic == OLD_MAGIC_1 || magic == OLD_MAGIC_2) listener.onOldCar();
             if (magic != MAGIC) return;
             out.writeInt(MAGIC);
-            Options mine = options.get(), chosen = Options.newer(mine, Options.read(in));
+            Options.read(in); // tercihler telefonda seçilir
+            Options chosen = options.get();
             chosen.write(out);
             out.flush();
-            if (!chosen.same(mine)) options.set(chosen);
             greeted = true;
             listener.onConnected();
             int index = 0, count = 0;

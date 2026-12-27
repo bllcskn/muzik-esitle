@@ -92,7 +92,7 @@ public final class MusicFiles {
     private static void walk(File dir, String prefix, List<Entry> out, boolean extras) throws IOException {
         File[] children = dir.listFiles();
         if (children == null) {
-            if (prefix.isEmpty()) throw new IOException("Müzik klasörü okunamadı");
+            if (prefix.isEmpty()) throw new IOException("@car_folder");
             return;
         }
         Arrays.sort(children);
@@ -117,15 +117,15 @@ public final class MusicFiles {
     /** Karşı taraftan gelen yolun Music klasörünün dışına çıkmasını engeller. */
     static File resolve(File root, String path) throws IOException {
         if (path.isEmpty() || path.startsWith("/") || path.indexOf('\0') >= 0 || path.indexOf('\\') >= 0)
-            throw new IOException("Geçersiz yol");
+            throw new IOException("@name");
         for (String part : path.split("/", -1)) {
-            if (part.isEmpty() || part.startsWith(".")) throw new IOException("Geçersiz yol");
+            if (part.isEmpty() || part.startsWith(".")) throw new IOException("@name");
         }
         String name = path.substring(path.lastIndexOf('/') + 1);
-        if (!isAudio(name) && !isExtra(name)) throw new IOException("Müzik dosyası değil");
+        if (!isAudio(name) && !isExtra(name)) throw new IOException("@name");
         File f = new File(root, path);
         if (!f.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator))
-            throw new IOException("Geçersiz yol");
+            throw new IOException("@name");
         return f;
     }
 }

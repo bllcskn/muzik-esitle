@@ -20,7 +20,7 @@ final class Ui {
     static final int BG = Color.rgb(13, 15, 18), PANEL = Color.rgb(27, 31, 38), PANEL_2 = Color.rgb(44, 50, 60),
             FG = Color.rgb(244, 244, 242), MUTED = Color.rgb(168, 174, 184),
             ACCENT = Color.rgb(214, 38, 60), ACCENT_DARK = Color.rgb(146, 18, 38), GREEN = Color.rgb(72, 187, 120),
-            ACCENT_SOFT = Color.rgb(255, 128, 142);
+            ACCENT_SOFT = Color.rgb(255, 128, 142), RED_DOT = Color.rgb(255, 69, 78), GRAY_DOT = Color.rgb(130, 137, 148);
 
     final Activity a;
     final boolean car;
@@ -111,6 +111,42 @@ final class Ui {
         return r;
     }
 
+    /** Durum bildiren kart: başlığın yanında renkli daire, sağda isteğe bağlı düğme. Düğmesi yoksa dokunulmaz. */
+    LinearLayout status(int iconRes, String title, String action, View.OnClickListener click) {
+        LinearLayout r = card(iconRes, title, "", PANEL, click);
+        r.removeViewAt(r.getChildCount() - 1);
+        TextView t = r.findViewWithTag("title"), s = r.findViewWithTag("sub");
+        t.setCompoundDrawablePadding(px(10));
+        t.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        s.setMaxLines(2);
+        s.setEllipsize(TextUtils.TruncateAt.END);
+        if (action == null) {
+            r.setClickable(false);
+            r.setFocusable(false);
+            return r;
+        }
+        TextView b = text(action, car ? 17 : 14, FG, true);
+        b.setPadding(px(car ? 18 : 14), px(car ? 12 : 8), px(car ? 18 : 14), px(car ? 12 : 8));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(PANEL_2);
+        g.setCornerRadius(px(24));
+        b.setBackground(g);
+        r.addView(b);
+        return r;
+    }
+
+    void setStatus(View card, int dotColor, String sub) {
+        TextView t = card.findViewWithTag("title"), s = card.findViewWithTag("sub");
+        if (!sub.contentEquals(s.getText())) s.setText(sub);
+        if (Integer.valueOf(dotColor).equals(card.getTag())) return;
+        card.setTag(dotColor);
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(dotColor);
+        dot.setSize(px(car ? 14 : 10), px(car ? 14 : 10));
+        t.setCompoundDrawablesWithIntrinsicBounds(null, null, dot, null);
+    }
+
     /** İşaretlenebilir satır. */
     LinearLayout choice(String title, String sub, boolean on, View.OnClickListener click) {
         LinearLayout r = row();
@@ -155,7 +191,9 @@ final class Ui {
         mark.setBackground(dot);
         mark.setImageAlpha(on ? 255 : 0);
         ((TextView) r.findViewWithTag("title")).setText(title);
-        ((TextView) r.findViewWithTag("sub")).setText(sub);
+        TextView s = r.findViewWithTag("sub");
+        s.setText(sub);
+        s.setVisibility(sub.isEmpty() ? View.GONE : View.VISIBLE);
         r.setSelected(on);
     }
 

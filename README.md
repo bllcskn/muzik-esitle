@@ -1,77 +1,83 @@
 # Müzik Eşitle
 
-Telefonundaki müzikleri, hotspot üzerinden aracındaki Android multimedyaya kopyalar. Yalnızca araçta olmayan şarkıları gönderir.
+[English](README.en.md)
 
-**[Son sürümü indir](https://github.com/bllcskn/muzik-esitle/releases/latest)** · [Değişiklik günlüğü](CHANGELOG.md)
+Telefonunuzdaki müzikleri, kişisel ortak erişim noktası (hotspot) üzerinden aracınızdaki Android multimedyaya aktarır. Yalnızca araçta bulunmayan şarkılar gönderilir.
+
+**[Son sürüm](https://github.com/bllcskn/muzik-esitle/releases/latest)** · [Değişiklik günlüğü](CHANGELOG.md)
 
 <p>
-  <img src="docs/arac.png" alt="Araç ekranı: büyük EŞİTLE düğmesi, klasör ve Wi-Fi kartları" height="330">
-  <img src="docs/onizleme.png" alt="Araç ekranı: kopyalanacak şarkıların işaretlenebilir listesi" height="330">
-  <img src="docs/telefon.png" alt="Telefon ekranı: EŞİTLE düğmesi, klasör ve hotspot kartları" height="330">
+  <img src="docs/arac.png" alt="Araç ekranı: büyük EŞİTLE düğmesi, hedef klasör ve Wi-Fi durumu" height="330">
+  <img src="docs/telefon.png" alt="Telefon ekranı: EŞİTLE düğmesi, kaynak klasör ve hotspot durumu" height="330">
 </p>
 
 ## Neden var?
 
-Araç multimedyasındaki müzik arşivini güncel tutmak zahmetli: USB belleği söküp bilgisayara götürmek, hangi şarkının eksik olduğunu bulmak ve kopyalayıp geri takmak gerekiyor. Bluetooth ise dosyayı araca taşımaz, sesi de sıkıştırarak iletir.
+Araç multimedyasındaki müzik arşivini güncel tutmak zahmetlidir: USB belleği söküp bilgisayara götürmek, hangi şarkının eksik olduğunu bulmak, kopyalayıp geri takmak gerekir. Bluetooth ise dosyayı araca taşımaz, sesi de sıkıştırarak iletir.
 
-Müzik Eşitle'de telefondaki arşiv esas alınır. Araçta uygulamayı açar, telefonda bir düğmeye dokunursun. Eksik şarkılar kablosuz ve kalite kaybı olmadan araca geçer, internet yokken bile araçta kalır.
+Müzik Eşitle'de telefondaki arşiv esas alınır. Araçta uygulama açılır, telefonda tek düğmeyle eşitleme başlar. Eksik şarkılar kablosuz ve kalite kaybı olmadan araca geçer, internet yokken bile araçta kalır.
 
-## Ne yapar?
+## Özellikler
 
-- **Yalnızca eksikleri kopyalar.** Şarkıları dosya adı, künye (sanatçı ve parça) ve süreyle karşılaştırır.
-- **Önce sorar.** Kopyalanacak şarkıları listeler, istemediğinin işaretini kaldırırsın.
-- **Araçtaki müziği korur.** Telefondan sildiğin şarkı araçta kalır. Bir şarkı yalnızca öncelik ayarını sen değiştirdiysen, yerine aynı şarkının diğer hali konduktan sonra silinir.
-- **Kaliteyi sen seçersin.** Aynı şarkının FLAC ve MP3 hali varsa yüksek kalite ya da düşük boyut öncelikli olabilir.
-- **Listeleri, sözleri ve kapakları da taşır.** M3U listelerindeki yolları araçtaki yerlere göre düzeltir, LRC dosyasını şarkının yanına koyar.
+- **Yalnızca eksikler aktarılır.** Şarkılar dosya adı, künye (sanatçı ve parça) ve süreyle karşılaştırılır.
+- **Önce onayınıza sunulur.** Aktarılacak şarkılar araç ekranında listelenir, istenmeyenlerin işareti kaldırılabilir.
+- **Araçtaki müzik korunur.** Telefondan silinen şarkı araçta kalır. Bir şarkı yalnızca öncelik ayarı değiştirildiyse ve yerine aynı şarkının diğer hali konduktan sonra silinir.
+- **Kalite tercihi sizdedir.** Aynı şarkının FLAC ve MP3 hali varsa yüksek kalite ya da düşük boyut öncelikli olabilir.
+- **Listeler, sözler ve kapaklar da aktarılır.** M3U listelerindeki yollar araçtaki yerlere göre düzeltilir.
 - **Kaldığı yerden devam eder.** Bağlantı koparsa yarım kalan şarkı baştan başlamaz.
-- **Bulut kullanmaz.** Dosyalar iki cihaz arasında doğrudan gider, şarkılar mobil verinden yemez.
-- **Araca uygundur.** Yatay ekran, büyük simgeler ve büyük düğmeler.
-- **Kendini günceller.** Yeni sürümü haber verir, onayınla indirip kurar.
+- **Bulut kullanılmaz.** Dosyalar iki cihaz arasında doğrudan gider, şarkılar mobil veri harcamaz.
+- **Araç ekranına uygundur.** Yatay düzen, büyük simgeler ve büyük düğmeler.
+- **Türkçe ve İngilizce.** Sistem diliyle açılır, Ayarlar'dan değiştirilebilir.
+- **Uygulama içinden güncellenir.** Yeni sürüm bildirilir, onayınızla indirilip kurulur.
 
 ## Kurulum
 
-1. [Son sürümdeki](https://github.com/bllcskn/muzik-esitle/releases/latest) APK'yı hem telefona hem multimedyaya kur. İkisi de aynı dosyadır.
-2. İlk açılışta cihazın telefon mu araç mı olduğunu seç, depolama iznini ver.
-3. Telefonda eşitlenecek, araçta şarkıların kaydedileceği klasörü seç.
+1. [Son sürümdeki](https://github.com/bllcskn/muzik-esitle/releases/latest) APK hem telefona hem multimedyaya kurulur. İkisi de aynı dosyadır.
+2. İlk açılışta cihazın telefon mu araç mı olduğu seçilir ve gerekli izinler verilir.
+3. Telefonda kaynak klasör, araçta hedef klasör seçilir.
 
 Android 8.0 veya üstü gerekir. Uygulama Google Play'de olmadığı için kurulumda "bilinmeyen kaynak" izni istenir. Play Protect, uygulamanın eski bir Android sürümünü hedeflediği uyarısını verebilir. Bu bilinçli bir tercihtir: Müzik klasörüne, bazı multimedyalarda bulunmayan özel bir ayar ekranı olmadan erişmeyi sağlar.
 
 ## Kullanım
 
-1. Telefonda hotspot'u aç, multimedyayı ona bağla.
-2. Araçta Müzik Eşitle'yi aç. Telefonu kendisi beklemeye başlar.
-3. Telefonda **EŞİTLE**'ye dokun.
-4. Araç ekranındaki listeyi onayla. Bu adımı Ayarlar'dan kapatabilirsin.
+1. Telefonun ayarlarından kişisel ortak erişim noktası açılır, multimedya bu ağa bağlanır.
+2. Araçta Müzik Eşitle açılır ve telefonu beklemeye başlar.
+3. Telefonda **EŞİTLE** düğmesine dokunulur.
+4. Araç ekranındaki liste onaylanır. Bu adım telefondaki Ayarlar'dan kapatılabilir.
+
+Ana ekrandaki daireler durumu gösterir: yeşil hazır, kırmızı eksik, gri okunamıyor.
+
+Multimedya destekliyorsa erişim noktası bandının 5 GHz olması aktarımı hızlandırır. İlk eşitlemenin park halindeyken yapılması önerilir.
 
 ## Ayarlar
 
-Sağ üstteki çarktan açılır. Hangi cihazda değiştirirsen değiştir, bağlanınca ikisine de geçer.
+Sağ üstteki çarktan açılır. Eşitleme tercihleri telefonda seçilir ve bağlantı kurulduğunda araca da geçer. Araçta yalnızca dil, hedef klasör ve güncelleme bulunur.
 
-| Şarkı iki tarafta da varsa | Ne olur? |
+| Şarkı iki tarafta da varsa | Sonuç |
 | --- | --- |
-| Araçtakini koru (varsayılan) | Hiçbir şey değişmez |
-| Yüksek kalite | Telefonda FLAC, WAV gibi kayıpsız hali varsa araca gelir, araçtaki düşük kaliteli dosya silinir. Aynı biçimde belirgin şekilde yüksek kaliteli olan da öne geçer |
-| Düşük boyut | Telefondaki sıkıştırılmış hali araca gelir, araçtaki büyük dosya silinir. Kayıpsız bir dosya silinecekse liste kapalı olsa da onay istenir |
+| Araçtaki korunsun (varsayılan) | Hiçbir şey değişmez |
+| Yüksek kalite | Telefondaki FLAC, WAV gibi kayıpsız dosya aktarılır, araçtaki düşük kaliteli dosya silinir. Aynı biçimde belirgin şekilde yüksek kaliteli olan da öne geçer |
+| Düşük boyut | Telefondaki sıkıştırılmış dosya aktarılır, araçtaki büyük dosya silinir. Kayıpsız bir dosya silinecekse liste kapalı olsa da onay istenir |
 
-Eski dosya, yenisi eksiksiz inip yerine konmadan silinmez. Öncelik yalnızca seçtiğin klasördeki dosyalara uygulanır.
-
-Multimedyan destekliyorsa hotspot bandını 5 GHz yapmak aktarımı hızlandırır. İlk eşitlemeyi park halindeyken yap.
+Eski dosya, yenisi eksiksiz inip yerine konmadan silinmez. Öncelik yalnızca seçilen klasördeki dosyalara uygulanır.
 
 ## Bilinen sınırlar
 
 - Eşitleme tek yönlüdür: telefondan araca.
-- Çalma listesi, söz ve kapaklar yalnızca seçtiğin klasörün içindeyse kopyalanır. Kapak dosyasının adı cover, folder, front, album veya kapak olmalıdır.
+- Android, erişim noktasının durumunu uygulamalara resmî bir yolla bildirmez. Bazı telefonlarda durum okunamayabilir; eşitleme bundan etkilenmez.
+- Çalma listesi, söz ve kapaklar yalnızca seçilen klasörün içindeyse aktarılır. Kapak dosyasının adı cover, folder, front, album veya kapak olmalıdır.
 - Aynı adlı çalma listesi araçta da varsa telefondaki geçerli olur.
-- Süresi okunamayan dosyalarda künyeye güvenilmez; ad ve boyut birebir aynı değilse şarkı yeniden kopyalanabilir.
-- Aktarım şifrelenmez. Eşitleme açıkken aynı ağdaki cihazlar seçili klasördeki şarkılara erişebilir, bu yüzden hotspot'un şifreli olsun.
+- Süresi okunamayan dosyalarda künyeye güvenilmez; ad ve boyut birebir aynı değilse şarkı yeniden aktarılabilir.
+- Aktarım şifrelenmez. Eşitleme açıkken aynı ağdaki cihazlar seçili klasördeki şarkılara erişebilir, bu nedenle erişim noktasının şifreli olması önerilir.
 
 ## İzinler
 
 | İzin | Neden |
 | --- | --- |
 | Depolama | Telefonda şarkıları okumak, araçta kaydetmek |
-| Ağ ve Wi-Fi | İki cihazı birbirine bağlamak, güncellemeye bakmak |
-| Uygulama yükleme | Yalnızca onayladığın güncellemeyi kurmak |
+| Bildirim (isteğe bağlı) | Eşitlemenin ilerlemesini göstermek |
+| Ağ ve Wi-Fi | İki cihazı birbirine bağlamak, güncellemeyi denetlemek |
+| Uygulama yükleme | Yalnızca onaylanan güncellemeyi kurmak |
 
 Uygulama hesap istemez, reklam göstermez, kullanım verisi toplamaz.
 

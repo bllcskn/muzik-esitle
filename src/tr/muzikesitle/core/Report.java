@@ -15,7 +15,7 @@ public final class Report {
     public String note = ""; // eşitleme yarıda kaldıysa nedeni
     public final List<String> added = new ArrayList<>();
     public final List<String> replaced = new ArrayList<>();
-    public final List<String> failed = new ArrayList<>(); // "yol\nneden"
+    public final List<String> failed = new ArrayList<>(); // "yol\n@neden"
 
     public int copied() {
         return added.size() + replaced.size();

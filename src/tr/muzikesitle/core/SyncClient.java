@@ -79,7 +79,7 @@ public final class SyncClient implements Closeable {
     public Report sync(Socket s) throws IOException {
         socket = s;
         try {
-            if (closed) throw new IOException("Durduruldu");
+            if (closed) throw new IOException("@stopped");
             s.setSoTimeout(20_000);
             s.setTcpNoDelay(true);
             DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream(), 1 << 16));
@@ -92,9 +92,9 @@ public final class SyncClient implements Closeable {
             try {
                 magic = in.readInt();
             } catch (EOFException e) { // eski sürüm yeni aracı tanımaz, bağlantıyı kapatır
-                throw new LocalException("Telefondaki uygulama kapandı ya da eski sürüm. Telefona da yeni sürümü kurup yeniden dene.");
+                throw new LocalException("@phone_old");
             }
-            if (magic != SyncServer.MAGIC) throw new LocalException("İki cihaza da aynı sürümü kur.");
+            if (magic != SyncServer.MAGIC) throw new LocalException("@version");
             Options chosen = Options.read(in);
             if (!chosen.same(mine)) options.set(chosen);
 
@@ -163,7 +163,7 @@ public final class SyncClient implements Closeable {
             Set<Plan.Item> selected;
             long lastPing = 0;
             while ((selected = listener.choose(plan, chosen)) == null) {
-                if (closed) throw new IOException("Durduruldu");
+                if (closed) throw new IOException("@stopped");
                 long now = System.nanoTime();
                 if (lastPing == 0 || now - lastPing > 5_000_000_000L) {
                     lastPing = now;
@@ -174,7 +174,7 @@ public final class SyncClient implements Closeable {
                 try {
                     Thread.sleep(200);
                 } catch (InterruptedException e) {
-                    throw new IOException("Durduruldu");
+                    throw new IOException("@stopped");
                 }
             }
             declined = new HashSet<>();
@@ -186,11 +186,11 @@ public final class SyncClient implements Closeable {
     }
 
     private List<MusicFiles.Entry> scanLocal() throws LocalException {
-        if (!root.isDirectory() && !root.mkdirs()) throw new LocalException("Araçtaki müzik klasörü açılamadı");
+        if (!root.isDirectory() && !root.mkdirs()) throw new LocalException("@car_folder");
         try {
             return new ArrayList<>(library.scan(root));
         } catch (IOException e) {
-            throw new LocalException("Araçtaki müzik klasörü okunamadı");
+            throw new LocalException("@car_folder");
         }
     }
 
@@ -198,7 +198,7 @@ public final class SyncClient implements Closeable {
         try {
             return MusicFiles.resolve(root, path);
         } catch (IOException e) {
-            throw new Refused("Dosya adı araçta kullanılamıyor");
+            throw new Refused("@name");
         }
     }
 
@@ -224,12 +224,12 @@ public final class SyncClient implements Closeable {
 
     private void place(File part, File target, MusicFiles.Entry e, boolean overwrite) throws Refused {
         File dir = target.getParentFile();
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new Refused("Araçta klasör oluşturulamadı");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new Refused("@mkdir");
         if (!overwrite && target.exists()) {
             part.delete();
-            throw new Refused("Araçta aynı adlı başka bir dosya var");
+            throw new Refused("@exists");
         }
-        if (!part.renameTo(target)) throw new Refused("Araçta yerine taşınamadı");
+        if (!part.renameTo(target)) throw new Refused("@move");
         target.setLastModified(e.modified);
         listener.onSaved(target);
     }
@@ -241,7 +241,7 @@ public final class SyncClient implements Closeable {
     /** Dosyayı geçici klasöre indirir; yarım kalmışsa devam eder. */
     private File receive(DataInputStream in, DataOutputStream out, MusicFiles.Entry e, Progress progress) throws IOException, Refused {
         File temp = new File(root, TEMP_DIR);
-        if (!temp.isDirectory() && !temp.mkdirs()) throw new LocalException("Araçtaki müzik klasörüne yazılamıyor");
+        if (!temp.isDirectory() && !temp.mkdirs()) throw new LocalException("@write_dir");
         File part = new File(temp, hash(e.path + "|" + e.size + "|" + e.modified) + ".part");
         long offset = part.length();
         if (offset > e.size) {
@@ -249,7 +249,7 @@ public final class SyncClient implements Closeable {
             offset = 0;
         }
         if (root.getUsableSpace() < e.size - offset + reserveBytes)
-            throw new LocalException("Araçta yer kalmadı. " + report.copied() + " şarkı kopyalandı.");
+            throw new LocalException("@no_space|" + report.copied());
 
         out.writeByte(SyncServer.CMD_GET);
         out.writeUTF(e.path);
@@ -257,13 +257,13 @@ public final class SyncClient implements Closeable {
         out.writeLong(e.modified);
         out.writeLong(offset);
         out.flush();
-        if (!in.readBoolean()) throw new Refused("Telefonda bulunamadı ya da o sırada değişti");
+        if (!in.readBoolean()) throw new Refused("@gone");
 
         FileOutputStream f;
         try {
             f = new FileOutputStream(part, true);
         } catch (IOException x) {
-            throw new LocalException("Araçtaki müzik klasörüne yazılamıyor");
+            throw new LocalException("@write_dir");
         }
         try {
             byte[] buf = new byte[1 << 16];
@@ -274,7 +274,7 @@ public final class SyncClient implements Closeable {
                 try {
                     f.write(buf, 0, n);
                 } catch (IOException x) {
-                    throw new LocalException("Dosya yazılamadı: araçta yer kalmamış olabilir");
+                    throw new LocalException("@write");
                 }
                 pos += n;
                 long now = System.nanoTime();
@@ -286,12 +286,12 @@ public final class SyncClient implements Closeable {
             try {
                 f.getFD().sync(); // kontak kapanırsa bozuk dosya kalmasın
             } catch (IOException x) {
-                throw new LocalException("Dosya yazılamadı");
+                throw new LocalException("@write");
             }
         } finally {
             SyncServer.quietClose(f);
         }
-        if (part.length() != e.size) throw new Refused("Dosya eksik indi");
+        if (part.length() != e.size) throw new Refused("@partial");
         return part;
     }
 
@@ -352,7 +352,7 @@ public final class SyncClient implements Closeable {
             f.write(data);
             f.getFD().sync();
         } catch (IOException x) {
-            throw new LocalException("Dosya yazılamadı");
+            throw new LocalException("@write");
         }
         place(part, target, e, true);
         return true;
@@ -364,7 +364,7 @@ public final class SyncClient implements Closeable {
             byte[] buf = new byte[8192];
             for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
         } catch (IOException e) {
-            throw new LocalException("Araçtaki dosya okunamadı");
+            throw new LocalException("@car_folder");
         }
         return b.toByteArray();
     }

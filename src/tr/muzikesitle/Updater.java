@@ -29,7 +29,8 @@ final class Updater {
 
     static final int IDLE = 0, CHECKING = 1, CURRENT = 2, AVAILABLE = 3, DOWNLOADING = 4, INSTALLING = 5, ERROR = 6;
     static volatile int state = IDLE;
-    static volatile String version = "", notes = "", error = "";
+    static volatile String version = "", notes = "", notesEn = "";
+    static volatile Lang.Say error = c -> "";
     static volatile int percent;
     private static volatile String apk, sha256;
 
@@ -68,11 +69,12 @@ final class Updater {
                 if (!file.matches("[A-Za-z0-9._-]+\\.apk")) throw new JSONException("apk");
                 version = j.getString("versionName");
                 notes = j.optString("notes");
+                notesEn = j.optString("notesEn", notes);
                 apk = file;
                 sha256 = j.getString("sha256");
                 state = j.getInt("versionCode") > current ? AVAILABLE : CURRENT;
             } catch (IOException | JSONException | RuntimeException e) {
-                error = "Güncelleme bilgisine ulaşılamadı. İnternet bağlantısını kontrol et.";
+                error = c -> c.getString(R.string.up_e_info);
                 state = quiet ? IDLE : ERROR;
             }
         }, "guncelleme").start();
@@ -104,20 +106,20 @@ final class Updater {
                 StringBuilder hex = new StringBuilder();
                 for (byte b : md.digest()) hex.append(String.format("%02x", b));
                 if (!hex.toString().equalsIgnoreCase(sha256)) {
-                    fail("İndirilen dosya doğrulanamadı. Biraz sonra yeniden dene.");
+                    fail(c -> c.getString(R.string.up_e_check));
                     return;
                 }
                 state = INSTALLING;
                 install(app, f);
             } catch (Exception e) {
-                fail("Güncelleme indirilemedi. İnternet bağlantısını kontrol et.");
+                fail(c -> c.getString(R.string.up_e_download));
             } finally {
                 f.delete();
             }
         }, "guncelleme").start();
     }
 
-    static void fail(String message) {
+    static void fail(Lang.Say message) {
         error = message;
         state = ERROR;
     }
@@ -158,12 +160,12 @@ final class Updater {
                 try {
                     c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (RuntimeException e) {
-                    fail("Bu cihaz kurulum ekranını açamadı.");
+                    fail(x -> x.getString(R.string.up_e_open));
                 }
             } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
                 state = AVAILABLE;
             } else if (status != PackageInstaller.STATUS_SUCCESS) {
-                fail("Güncelleme kurulamadı (kod " + status + ").");
+                fail(x -> x.getString(R.string.up_e_install, status));
             }
         }
     }

@@ -2,14 +2,15 @@ package tr.muzikesitle;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
-import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
@@ -55,7 +56,7 @@ public class MainActivity extends Activity {
     private File browsing; // klasör seçiminde açık olan yer; null ise depolama listesi
 
     private SyncButton button;
-    private TextView title, detail, songCount;
+    private TextView title, detail;
     private boolean wasRunning;
 
     private TextView updateBadge;
@@ -65,8 +66,9 @@ public class MainActivity extends Activity {
     private LinearLayout updateAction;
     private int shownUpdate;
 
-    private final Set<ComponentName> hotspotTried = new HashSet<>();
-    private ComponentName hotspotOpened; // doğruluğu henüz sorulmamış ekran
+    private LinearLayout folderCard, netCard;
+    private String folderText = "";
+    private int folderDot = Ui.GRAY_DOT, ticks;
 
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
@@ -76,6 +78,19 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        Configuration o = Lang.override(base);
+        if (o != null) applyOverrideConfiguration(o);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("ekran", screen);
+    }
+
+    @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         prefs = SyncService.prefs(this);
@@ -83,6 +98,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Ui.BG);
         if (saved == null) Updater.check(this, true);
         next();
+        if (saved != null && screen == HOME && saved.getInt("ekran") == SETTINGS) show(SETTINGS); // dil değişti
         // Araçta uygulamayı açmak yeterli: telefonu beklemeye kendisi başlar.
         if (saved == null && screen == HOME && isCar() && !SyncService.running) start();
     }
@@ -130,12 +146,12 @@ public class MainActivity extends Activity {
 
     private void buildRole() {
         LinearLayout box = centered();
-        box.addView(center(ui.text("Bu cihaz hangisi?", 30, Ui.FG, true)));
-        box.addView(center(ui.text("Şarkılar telefondan araca kopyalanır.", 17, Ui.MUTED, false)));
+        box.addView(center(ui.text(getString(R.string.role_title), 30, Ui.FG, true)));
+        box.addView(center(ui.text(getString(R.string.role_sub), 17, Ui.MUTED, false)));
         LinearLayout tiles = ui.wide ? ui.row() : ui.column();
         box.addView(tiles, ui.fill(24));
-        addTile(tiles, R.drawable.ic_phone, "Telefon", v -> choose(false));
-        addTile(tiles, R.drawable.ic_car, "Araç multimedyası", v -> choose(true));
+        addTile(tiles, R.drawable.ic_phone, getString(R.string.phone), v -> choose(false));
+        addTile(tiles, R.drawable.ic_car, getString(R.string.car), v -> choose(true));
     }
 
     private void addTile(LinearLayout parent, int icon, String label, View.OnClickListener click) {
@@ -161,21 +177,39 @@ public class MainActivity extends Activity {
         prefs.edit().putBoolean("car", car).apply();
         SyncService.clear();
         next();
-        if (screen == PERMISSION) askPermission();
     }
 
     // ---- 2. İzin ----
 
     private void buildPermission() {
         LinearLayout box = centered();
-        LinearLayout holder = ui.column();
-        holder.setGravity(Gravity.CENTER);
-        holder.addView(ui.icon(R.drawable.ic_folder, Ui.ACCENT, 84));
-        box.addView(holder, ui.fill(0));
-        box.addView(center(ui.text("Depolama izni gerekli", 28, Ui.FG, true)));
-        box.addView(center(ui.text(isCar() ? "Şarkıları araca kaydedebilmek için gerekiyor."
-                : "Şarkılarını okuyabilmek için gerekiyor.", 17, Ui.MUTED, false)));
-        box.addView(ui.card(R.drawable.ic_check, "İzin ver", null, Ui.ACCENT, v -> askPermission()), ui.fill(24));
+        box.addView(center(ui.text(getString(R.string.perm_title), 28, Ui.FG, true)));
+        box.addView(center(ui.text(getString(R.string.perm_sub), 17, Ui.MUTED, false)));
+        box.addView(permission(R.drawable.ic_folder, getString(R.string.perm_storage),
+                getString(isCar() ? R.string.perm_storage_car : R.string.perm_storage_phone)), ui.fill(22));
+        if (asksNotifications())
+            box.addView(permission(R.drawable.ic_note, getString(R.string.perm_notif), getString(R.string.perm_notif_sub)), ui.fill(10));
+        box.addView(ui.card(R.drawable.ic_check, getString(R.string.go_on), null, Ui.ACCENT, v -> askPermission()), ui.fill(20));
+        TextView back = center(ui.text(getString(R.string.back), 16, Ui.MUTED, true));
+        back.setPadding(ui.px(16), ui.px(16), ui.px(16), ui.px(16));
+        back.setOnClickListener(v -> show(ROLE));
+        box.addView(back);
+    }
+
+    private View permission(int icon, String name, String why) {
+        LinearLayout c = ui.card(icon, name, why, Ui.PANEL, null);
+        c.removeViewAt(c.getChildCount() - 1);
+        TextView s = c.findViewWithTag("sub");
+        s.setMaxLines(2);
+        c.setClickable(false);
+        c.setFocusable(false);
+        return c;
+    }
+
+    /** Android 13'ten önce bildirimler için izin istenmez. */
+    private boolean asksNotifications() {
+        return Build.VERSION.SDK_INT >= 33
+                && !((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).areNotificationsEnabled();
     }
 
     private boolean hasPermission() {
@@ -193,10 +227,14 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         if (results.length == 0) return;
-        if (hasPermission()) next();
-        else if (!shouldShowRequestPermissionRationale(names[0]))
+        if (hasPermission()) {
+            SyncService.createChannel(this); // bildirim izni penceresini açar
+            next();
+        } else if (!shouldShowRequestPermissionRationale(names[0])) {
+            Toast.makeText(this, R.string.perm_denied, Toast.LENGTH_LONG).show();
             openFirst(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", getPackageName(), null)));
+        }
     }
 
     // ---- 3. Klasör seçimi ----
@@ -228,7 +266,7 @@ public class MainActivity extends Activity {
 
     private String label(File f) {
         int i = volumes().indexOf(f);
-        return i == 0 ? "Dahili bellek" : i > 0 ? "USB / SD kart (" + f.getName() + ")" : f.getName();
+        return i == 0 ? getString(R.string.internal) : i > 0 ? getString(R.string.usb, f.getName()) : f.getName();
     }
 
     private boolean goUp() {
@@ -249,13 +287,13 @@ public class MainActivity extends Activity {
                     if (!f.getName().startsWith(".")) dirs.add(f);
                 } else if (MusicFiles.isAudio(f.getName())) songs++;
             }
-            Collator tr = Collator.getInstance(new Locale("tr"));
+            Collator tr = Collator.getInstance(Lang.locale(this));
             dirs.sort((x, y) -> tr.compare(x.getName(), y.getName()));
         }
 
         LinearLayout head = ui.column();
-        head.addView(ui.text(isCar() ? "Şarkılar nereye kaydedilsin?" : "Hangi klasör eşitlensin?", 25, Ui.FG, true));
-        TextView info = ui.text(isCar() ? "Yeni şarkılar bu klasöre eklenir." : "Alt klasörler de eşitlenir.", 16, Ui.MUTED, false);
+        head.addView(ui.text(getString(isCar() ? R.string.pick_car : R.string.pick_phone), 25, Ui.FG, true));
+        TextView info = ui.text(getString(isCar() ? R.string.pick_car_sub : R.string.pick_phone_sub), 16, Ui.MUTED, false);
         info.setPadding(0, ui.px(4), 0, 0);
         head.addView(info);
 
@@ -265,19 +303,19 @@ public class MainActivity extends Activity {
             int pad = ui.px(ui.car ? 14 : 12);
             back.setPadding(pad, pad, pad, pad);
             back.setBackground(ui.surface(Ui.PANEL, 16));
-            back.setContentDescription("Üst klasör");
+            back.setContentDescription(getString(R.string.up));
             back.setOnClickListener(v -> goUp());
             back.setFocusable(true);
             here.addView(back);
         }
         LinearLayout names = ui.column();
         names.setPadding(ui.px(browsing == null ? 0 : 14), 0, 0, 0);
-        TextView name = ui.text(browsing == null ? "Depolama seç" : label(browsing), 21, Ui.FG, true);
+        TextView name = ui.text(browsing == null ? getString(R.string.pick_storage) : label(browsing), 21, Ui.FG, true);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         names.addView(name);
         if (browsing != null)
-            names.addView(ui.text(dirs.size() + " klasör · " + songs + " şarkı", 15, Ui.MUTED, false));
+            names.addView(ui.text(count(R.plurals.folders, dirs.size()) + " · " + count(R.plurals.songs, songs), 15, Ui.MUTED, false));
         here.addView(names, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         head.addView(here, ui.fill(18));
 
@@ -289,7 +327,7 @@ public class MainActivity extends Activity {
                         show(PICKER);
                     }), ui.fill(8));
         if (dirs.isEmpty()) {
-            TextView none = ui.text("Alt klasör yok. Bu klasörü seçebilirsin.", 16, Ui.MUTED, false);
+            TextView none = ui.text(getString(R.string.pick_none), 16, Ui.MUTED, false);
             none.setPadding(ui.px(4), ui.px(20), 0, 0);
             list.addView(none);
         }
@@ -297,7 +335,7 @@ public class MainActivity extends Activity {
         scroll.addView(list);
 
         View pick = browsing == null ? null
-                : ui.card(R.drawable.ic_check, "Bu klasörü seç", null, Ui.ACCENT, v -> pick());
+                : ui.card(R.drawable.ic_check, getString(R.string.pick_this), null, Ui.ACCENT, v -> pick());
 
         LinearLayout root = page(ui.wide);
         if (ui.wide) {
@@ -320,7 +358,7 @@ public class MainActivity extends Activity {
 
     private void pick() {
         if (isCar() && !writable(browsing)) {
-            Toast.makeText(this, "Bu klasöre yazılamıyor, başka bir klasör seç.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.pick_readonly, Toast.LENGTH_LONG).show();
             return;
         }
         prefs.edit().putString(SyncService.folderKey(isCar()), browsing.getAbsolutePath()).apply();
@@ -356,32 +394,26 @@ public class MainActivity extends Activity {
         detail.setEllipsize(TextUtils.TruncateAt.END);
         detail.setPadding(0, ui.px(6), 0, 0);
 
-        LinearLayout folderCard = ui.card(R.drawable.ic_folder, folder.getName(), "", Ui.PANEL, v -> {
+        folderCard = ui.status(R.drawable.ic_folder, folder.getName(), getString(R.string.change), v -> {
             if (!busy()) openPicker();
         });
-        songCount = folderCard.findViewWithTag("sub");
-        LinearLayout netCard = isCar()
-                ? ui.card(R.drawable.ic_wifi, "Wi-Fi", "Telefonun hotspot'una bağlan", Ui.PANEL,
-                        v -> openFirst(new Intent(Settings.ACTION_WIFI_SETTINGS)))
-                : ui.card(R.drawable.ic_hotspot, "Hotspot", "Aç, araç buna bağlansın", Ui.PANEL,
-                        v -> openHotspot());
-        if (!isCar()) netCard.setOnLongClickListener(v -> {
-            Hotspot.save(this, null);
-            listHotspot();
-            return true;
-        });
+        netCard = ui.status(isCar() ? R.drawable.ic_wifi : R.drawable.ic_hotspot,
+                getString(isCar() ? R.string.wifi : R.string.hotspot), null, null);
+        folderDot = Ui.GRAY_DOT;
+        folderText = "";
+        ticks = 0;
         ImageView gear = ui.icon(R.drawable.ic_settings, Ui.FG, ui.car ? 68 : 48);
         int gearPad = ui.px(ui.car ? 13 : 11);
         gear.setPadding(gearPad, gearPad, gearPad, gearPad);
         gear.setBackground(ui.surface(Ui.PANEL, ui.car ? 34 : 24));
-        gear.setContentDescription("Ayarlar");
+        gear.setContentDescription(getString(R.string.settings));
         gear.setOnClickListener(v -> show(SETTINGS));
         gear.setFocusable(true);
         updateBadge = ui.text("", ui.car ? 17 : 14, Ui.GREEN, true);
         updateBadge.setPadding(ui.px(8), ui.px(8), ui.px(14), ui.px(8));
         updateBadge.setOnClickListener(v -> show(UPDATES));
         LinearLayout top = ui.row();
-        top.addView(ui.text(ui.wide ? "" : "Müzik Eşitle", 18, Ui.MUTED, true),
+        top.addView(ui.text(ui.wide ? "" : getString(R.string.app_name), 18, Ui.MUTED, true),
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         top.addView(updateBadge);
         top.addView(gear);
@@ -435,73 +467,40 @@ public class MainActivity extends Activity {
     }
 
     private boolean busy() {
-        if (SyncService.running) Toast.makeText(this, "Önce eşitlemeyi durdur.", Toast.LENGTH_SHORT).show();
+        if (SyncService.running) Toast.makeText(this, R.string.busy, Toast.LENGTH_SHORT).show();
         return SyncService.running;
     }
 
+    /** Klasörün hâlâ yerinde olduğunu ve içindeki şarkı sayısını arka planda öğrenir. */
     private void countSongs() {
         final File folder = SyncService.folder(this);
-        final TextView target = songCount;
+        final boolean car = isCar();
         new Thread(() -> {
-            String s;
-            if (!folder.isDirectory()) s = "Klasör bulunamadı, yeniden seç";
-            else try {
-                s = MusicFiles.scan(folder).size() + " şarkı";
-            } catch (IOException e) {
-                s = "Klasör okunamadı";
-            }
-            final String text = s;
-            handler.post(() -> target.setText(text));
+            int n = -1;
+            if (folder.isDirectory()) try {
+                n = MusicFiles.scan(folder).size();
+            } catch (IOException ignored) { }
+            final int songs = n;
+            handler.post(() -> {
+                folderDot = songs < 0 ? Ui.RED_DOT : Ui.GREEN;
+                folderText = songs < 0 ? getString(R.string.folder_gone)
+                        : getString(car ? R.string.target_ok : R.string.source_ok) + " · " + count(R.plurals.songs, songs);
+            });
         }).start();
     }
 
-    // ---- Kişisel erişim noktası ----
-
-    private void openHotspot() {
-        ComponentName known = Hotspot.saved(this);
-        if (known != null && launch(known)) return;
-        for (Hotspot.Screen screen : Hotspot.candidates(this)) if (tryHotspot(screen.name)) return;
-        Toast.makeText(this, "Ekran bulunamadı; hotspot'u telefonun ayarlarından aç.", Toast.LENGTH_LONG).show();
+    /** Kartlardaki daireler: yeşil hazır, kırmızı eksik, gri bilinmiyor. */
+    private void renderStatus() {
+        ui.setStatus(folderCard, folderDot, folderText);
+        if (ticks++ % 4 != 0) return;
+        int s = isCar() ? NetState.wifi(this) : NetState.hotspot(this);
+        ui.setStatus(netCard, s == NetState.ON ? Ui.GREEN : s == NetState.OFF ? Ui.RED_DOT : Ui.GRAY_DOT,
+                getString(isCar() ? s == NetState.ON ? R.string.wifi_on : R.string.wifi_off
+                        : s == NetState.ON ? R.string.hotspot_on : s == NetState.OFF ? R.string.hotspot_off : R.string.hotspot_unknown));
     }
 
-    private boolean tryHotspot(ComponentName n) {
-        if (!launch(n)) return false;
-        hotspotOpened = n;
-        hotspotTried.add(n);
-        return true;
-    }
-
-    /** Uygun olabilecek bütün ayar ekranlarını gösterir; denenenler işaretlidir. */
-    private void listHotspot() {
-        final List<Hotspot.Screen> all = Hotspot.candidates(this);
-        String[] items = new String[all.size()];
-        for (int k = 0; k < items.length; k++)
-            items[k] = (hotspotTried.contains(all.get(k).name) ? "✗ " : "") + all.get(k);
-        new AlertDialog.Builder(this).setTitle("Hangi ekranı açayım?")
-                .setItems(items, (d, w) -> {
-                    if (!tryHotspot(all.get(w).name))
-                        Toast.makeText(this, "Bu ekran açılamadı, başka birini seç.", Toast.LENGTH_LONG).show();
-                })
-                .setNegativeButton("Vazgeç", null).show();
-    }
-
-    private boolean launch(ComponentName n) {
-        try {
-            startActivity(new Intent().setComponent(n));
-            return true;
-        } catch (ActivityNotFoundException | SecurityException e) {
-            return false;
-        }
-    }
-
-    /** Ayarlardan dönünce bir kez sorar; doğru ekran bundan sonra hep açılır. */
-    private void askHotspot() {
-        final ComponentName opened = hotspotOpened;
-        hotspotOpened = null;
-        new AlertDialog.Builder(this).setTitle("Doğru ekran açıldı mı?")
-                .setMessage("Hotspot'u açıp kapattığın ekran geldiyse bundan sonra hep o açılacak.")
-                .setPositiveButton("Evet", (d, w) -> Hotspot.save(this, opened))
-                .setNegativeButton("Hayır, listeden seç", (d, w) -> listHotspot()).show();
+    private String count(int plural, int n) {
+        return Lang.count(this, plural, n);
     }
 
     // ---- Ayarlar ----
@@ -513,7 +512,7 @@ public class MainActivity extends Activity {
         int pad = ui.px(ui.car ? 14 : 11);
         b.setPadding(pad, pad, pad, pad);
         b.setBackground(ui.surface(Ui.PANEL, 16));
-        b.setContentDescription("Geri");
+        b.setContentDescription(getString(R.string.back));
         b.setOnClickListener(v -> back.run());
         b.setFocusable(true);
         h.addView(b);
@@ -530,56 +529,55 @@ public class MainActivity extends Activity {
     }
 
     private void buildSettings() {
-        final Prefs p = new Prefs(this);
-        final Options o = p.get();
-        LinearLayout sync = ui.column(), app = ui.column();
-
-        section(sync, "Şarkı iki tarafta da varsa");
-        priority(sync, p, Options.KEEP, "Araçtakini koru", "Hiçbir şey değişmez");
-        priority(sync, p, Options.HIGH, "Yüksek kalite", "FLAC, WAV gelir; araçtaki düşük kaliteli silinir");
-        priority(sync, p, Options.SMALL, "Düşük boyut", "MP3 gelir; araçtaki büyük dosya silinir");
-        section(sync, "Eşitlerken");
-        sync.addView(ui.toggle("Önce listeyi göster", "Şarkıları araç ekranında sen onaylarsın", o.preview,
-                v -> { p.change(o.priority, !o.preview, o.extras); show(SETTINGS); }), ui.fill(8));
-        sync.addView(ui.toggle("Çalma listesi, söz ve kapak", "M3U, LRC ve albüm kapağı da kopyalanır", o.extras,
-                v -> { p.change(o.priority, o.preview, !o.extras); show(SETTINGS); }), ui.fill(8));
-        TextView shared = ui.text("Bu ayarlar bağlanınca diğer cihaza da geçer.", 14, Ui.MUTED, false);
-        shared.setPadding(ui.px(4), ui.px(8), 0, 0);
-        sync.addView(shared);
-
-        section(app, "Uygulama");
-        app.addView(ui.card(R.drawable.ic_history, "Son eşitlemeler", "Eklenenler ve hatalar", Ui.PANEL,
-                v -> show(HISTORY)), ui.fill(8));
-        app.addView(ui.card(R.drawable.ic_update, "Uygulama güncellemeleri", Updater.state == Updater.AVAILABLE
-                ? "Yeni sürüm hazır: " + Updater.version : "Sürüm " + Updater.installed(this).versionName, Ui.PANEL,
-                v -> show(UPDATES)), ui.fill(8));
-        int declined = p.declined().size();
-        if (isCar() && declined > 0)
-            app.addView(ui.card(R.drawable.ic_sync, "Seçilmeyen şarkılar", declined + " şarkı · yeniden sorulsun", Ui.PANEL, v -> {
-                p.clearDeclined();
-                show(SETTINGS);
-            }), ui.fill(8));
-        if (!isCar())
-            app.addView(ui.card(R.drawable.ic_hotspot, "Hotspot ekranını seç", "Yanlış ekran açılıyorsa", Ui.PANEL, v -> {
-                Hotspot.save(this, null);
-                listHotspot();
-            }), ui.fill(8));
-        app.addView(ui.card(isCar() ? R.drawable.ic_car : R.drawable.ic_phone, isCar() ? "Araç multimedyası" : "Telefon",
-                "Cihaz türünü değiştir", Ui.PANEL, v -> { if (!busy()) show(ROLE); }), ui.fill(8));
+        LinearLayout first = ui.column(), second = ui.column();
+        if (isCar()) {
+            language(first);
+            section(second, getString(R.string.app));
+            File folder = SyncService.folder(this);
+            LinearLayout target = ui.status(R.drawable.ic_folder, folder.getName(), getString(R.string.change), v -> {
+                if (!busy()) openPicker();
+            });
+            ui.setStatus(target, folder.isDirectory() ? Ui.GREEN : Ui.RED_DOT,
+                    getString(folder.isDirectory() ? R.string.target_ok : R.string.folder_gone));
+            second.addView(target, ui.fill(8));
+            updateCard(second);
+        } else {
+            final Prefs p = new Prefs(this);
+            final Options o = p.get();
+            section(first, getString(R.string.both));
+            priority(first, p, Options.KEEP, getString(R.string.keep), getString(R.string.keep_sub));
+            priority(first, p, Options.HIGH, getString(R.string.high), getString(R.string.high_sub));
+            priority(first, p, Options.SMALL, getString(R.string.small), getString(R.string.small_sub));
+            section(first, getString(R.string.during));
+            first.addView(ui.toggle(getString(R.string.preview), getString(R.string.preview_sub), o.preview,
+                    v -> { p.change(o.priority, !o.preview, o.extras); show(SETTINGS); }), ui.fill(8));
+            first.addView(ui.toggle(getString(R.string.extras), getString(R.string.extras_sub), o.extras,
+                    v -> { p.change(o.priority, o.preview, !o.extras); show(SETTINGS); }), ui.fill(8));
+            TextView shared = ui.text(getString(R.string.shared), 14, Ui.MUTED, false);
+            shared.setPadding(ui.px(4), ui.px(8), 0, 0);
+            first.addView(shared);
+            section(second, getString(R.string.app));
+            second.addView(ui.card(R.drawable.ic_history, getString(R.string.history), getString(R.string.history_sub), Ui.PANEL,
+                    v -> show(HISTORY)), ui.fill(8));
+            updateCard(second);
+            second.addView(ui.card(R.drawable.ic_phone, getString(R.string.device_type), getString(R.string.phone), Ui.PANEL,
+                    v -> { if (!busy()) show(ROLE); }), ui.fill(8));
+            language(second);
+        }
 
         LinearLayout root = page(false);
-        root.addView(header("Ayarlar", () -> show(HOME)));
+        root.addView(header(getString(R.string.settings), () -> show(HOME)));
         ScrollView s = new ScrollView(this);
         LinearLayout body = ui.wide ? ui.row() : ui.column();
         if (ui.wide) {
             body.setGravity(Gravity.TOP);
-            body.addView(sync, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            body.addView(first, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
             lp.leftMargin = ui.px(20);
-            body.addView(app, lp);
+            body.addView(second, lp);
         } else {
-            body.addView(sync);
-            body.addView(app);
+            body.addView(first);
+            body.addView(second);
         }
         s.addView(body);
         s.setTag("scroll");
@@ -590,6 +588,27 @@ public class MainActivity extends Activity {
     }
 
     private int settingsScroll;
+
+    private void updateCard(LinearLayout parent) {
+        boolean fresh = Updater.state == Updater.AVAILABLE;
+        parent.addView(ui.card(R.drawable.ic_update, getString(R.string.updates), fresh
+                ? getString(R.string.version_ready, Updater.version)
+                : getString(R.string.version, Updater.installed(this).versionName), Ui.PANEL, v -> show(UPDATES)), ui.fill(8));
+    }
+
+    private void language(LinearLayout parent) {
+        section(parent, getString(R.string.language));
+        String[] codes = {Lang.SYSTEM, Lang.TURKISH, Lang.ENGLISH};
+        String[] names = {getString(R.string.lang_system), "Türkçe", "English"};
+        for (int i = 0; i < codes.length; i++) {
+            final String code = codes[i];
+            parent.addView(ui.choice(names[i], "", Lang.chosen(this).equals(code), v -> {
+                if (Lang.chosen(this).equals(code)) return;
+                Lang.choose(this, code);
+                recreate();
+            }), ui.fill(8));
+        }
+    }
 
     private void priority(LinearLayout parent, Prefs p, int value, String title, String sub) {
         Options o = p.get();
@@ -623,17 +642,16 @@ public class MainActivity extends Activity {
 
         int fresh = items.size() - changes;
         LinearLayout head = ui.column();
-        head.addView(header(fresh == 0 ? changes + " şarkı değişecek" : fresh + " yeni şarkı", this::cancelPreview));
-        TextView info = ui.text((fresh > 0 && changes > 0 ? changes + " şarkı da değişecek. " : "")
-                + (changes > 0 ? "Değişenlerin araçtaki eski dosyası silinir. " : "")
-                + "İstemediğinin işaretini kaldır.", 16, Ui.MUTED, false);
+        head.addView(header(fresh == 0 ? count(R.plurals.will_change, changes) : count(R.plurals.new_songs, fresh), this::cancelPreview));
+        TextView info = ui.text((fresh > 0 && changes > 0 ? count(R.plurals.also_change, changes) + " " : "")
+                + (changes > 0 ? getString(R.string.prev_delete) + " " : "") + getString(R.string.prev_hint), 16, Ui.MUTED, false);
         info.setPadding(ui.px(4), ui.px(12), 0, 0);
         head.addView(info);
 
         final LinearLayout go = ui.card(R.drawable.ic_check, "", "", Ui.ACCENT, v -> {
             SyncService.choice = new HashSet<>(checked);
-            SyncService.title = "Başlıyor";
-            SyncService.detail = "";
+            SyncService.title = c -> c.getString(R.string.starting);
+            SyncService.detail = c -> "";
             show(HOME);
         });
         final LinearLayout all = ui.card(R.drawable.ic_check, "", null, Ui.PANEL, null);
@@ -644,9 +662,9 @@ public class MainActivity extends Activity {
         final Runnable totals = () -> {
             long size = 0;
             for (Plan.Item i : checked) size += i.song.size;
-            goTitle.setText(checked.isEmpty() ? "Hiçbirini kopyalama" : checked.size() + " şarkıyı kopyala");
-            goSub.setText(checked.isEmpty() ? "Seçili şarkı yok" : Speed.size(size));
-            allTitle.setText(checked.size() == items.size() ? "Hiçbiri" : "Tümü");
+            goTitle.setText(checked.isEmpty() ? getString(R.string.copy_none) : count(R.plurals.copy, checked.size()));
+            goSub.setText(checked.isEmpty() ? getString(R.string.none_selected) : Speed.size(this, size));
+            allTitle.setText(getString(checked.size() == items.size() ? R.string.none : R.string.all));
         };
         final BaseAdapter adapter = new BaseAdapter() {
             @Override public int getCount() { return items.size(); }
@@ -698,11 +716,11 @@ public class MainActivity extends Activity {
         handler.post(refresh);
     }
 
-    private static String describe(Plan.Item i) {
-        StringBuilder b = new StringBuilder(i.replaces.isEmpty() ? "" : "Değişecek: ");
+    private String describe(Plan.Item i) {
+        StringBuilder b = new StringBuilder(i.replaces.isEmpty() ? "" : getString(R.string.will_replace));
         for (MusicFiles.Entry e : i.replaces)
-            b.append(Plan.ext(e).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(e.size)).append(" → ");
-        b.append(Plan.ext(i.song).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(i.song.size));
+            b.append(Plan.ext(e).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(this, e.size)).append(" → ");
+        b.append(Plan.ext(i.song).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(this, i.song.size));
         if (!i.song.artist.isEmpty()) b.append(" · ").append(i.song.artist);
         return b.toString();
     }
@@ -717,24 +735,24 @@ public class MainActivity extends Activity {
 
     private void buildHistory() {
         LinearLayout root = page(false);
-        root.addView(header("Son eşitlemeler", () -> show(SETTINGS)));
+        root.addView(header(getString(R.string.history), () -> show(SETTINGS)));
         LinearLayout list = ui.column();
         List<Report> reports = new Prefs(this).reports();
-        if (reports.isEmpty()) section(list, "Henüz kayıt yok. İlk eşitlemeden sonra burada görünür.");
+        if (reports.isEmpty()) section(list, getString(R.string.history_empty));
         for (Report r : reports) {
-            String when = new SimpleDateFormat("d MMMM, HH:mm", new Locale("tr")).format(new Date(r.time));
+            String when = new SimpleDateFormat("d MMMM, HH:mm", Lang.locale(this)).format(new Date(r.time));
             LinearLayout box = ui.column();
             box.setBackground(ui.surface(Ui.PANEL, 18));
             box.setPadding(ui.px(18), ui.px(14), ui.px(18), ui.px(14));
             box.addView(ui.text(when, ui.car ? 21 : 17, Ui.FG, true));
             List<String> sum = new ArrayList<>();
-            if (!r.added.isEmpty()) sum.add(r.added.size() + " eklendi");
-            if (!r.replaced.isEmpty()) sum.add(r.replaced.size() + " değişti");
-            if (!r.failed.isEmpty()) sum.add(r.failed.size() + " kopyalanamadı");
-            if (r.extras > 0) sum.add(r.extras + " ek dosya");
-            if (sum.isEmpty()) sum.add("Yeni şarkı yoktu");
+            if (!r.added.isEmpty()) sum.add(getString(R.string.h_added, r.added.size()));
+            if (!r.replaced.isEmpty()) sum.add(getString(R.string.h_replaced, r.replaced.size()));
+            if (!r.failed.isEmpty()) sum.add(getString(R.string.h_failed, r.failed.size()));
+            if (r.extras > 0) sum.add(getString(R.string.h_extras, r.extras));
+            if (sum.isEmpty()) sum.add(getString(R.string.h_nothing));
             box.addView(ui.text(TextUtils.join(" · ", sum), ui.car ? 17 : 14, Ui.MUTED, false));
-            if (!r.note.isEmpty()) box.addView(ui.text("Yarıda kaldı: " + r.note, ui.car ? 17 : 14, Ui.ACCENT_SOFT, false));
+            if (!r.note.isEmpty()) box.addView(ui.text(getString(R.string.h_partial, Lang.reason(this, r.note)), ui.car ? 17 : 14, Ui.ACCENT_SOFT, false));
             if (r.copied() + r.failed.size() > 0) box.setOnClickListener(v -> {
                 if (box.findViewWithTag("ayrinti") != null) box.removeView(box.findViewWithTag("ayrinti"));
                 else box.addView(details(r));
@@ -750,9 +768,9 @@ public class MainActivity extends Activity {
     private View details(Report r) {
         LinearLayout d = ui.column();
         d.setTag("ayrinti");
-        lines(d, "Kopyalanamayanlar", r.failed);
-        lines(d, "Eklenenler", r.added);
-        lines(d, "Değişenler", r.replaced);
+        lines(d, getString(R.string.failed_title), r.failed);
+        lines(d, getString(R.string.added_title), r.added);
+        lines(d, getString(R.string.replaced_title), r.replaced);
         return d;
     }
 
@@ -764,9 +782,9 @@ public class MainActivity extends Activity {
         for (int i = 0; i < n; i++) {
             String[] x = items.get(i).split("\n", 2);
             b.append(i == 0 ? "" : "\n").append("• ").append(x[0].substring(x[0].lastIndexOf('/') + 1));
-            if (x.length > 1) b.append("\n   ").append(x[1]);
+            if (x.length > 1) b.append("\n   ").append(Lang.reason(this, x[1]));
         }
-        if (items.size() > n) b.append("\n… ve ").append(items.size() - n).append(" dosya daha");
+        if (items.size() > n) b.append("\n").append(getString(R.string.and_more, items.size() - n));
         TextView t = ui.text(b.toString(), ui.car ? 17 : 15, Ui.FG, false);
         t.setPadding(ui.px(4), ui.px(6), 0, 0);
         parent.addView(t);
@@ -786,7 +804,7 @@ public class MainActivity extends Activity {
         box.addView(updateDetail);
         updateAction = ui.column();
         box.addView(updateAction, ui.fill(20));
-        box.addView(ui.card(R.drawable.ic_back, "Geri", null, Ui.PANEL, v -> show(SETTINGS)), ui.fill(10));
+        box.addView(ui.card(R.drawable.ic_back, getString(R.string.back), null, Ui.PANEL, v -> show(SETTINGS)), ui.fill(10));
         shownUpdate = -1;
         if (Updater.state == Updater.IDLE || Updater.state == Updater.ERROR || Updater.state == Updater.CURRENT)
             Updater.check(this, false);
@@ -795,22 +813,23 @@ public class MainActivity extends Activity {
 
     private void renderUpdates() {
         int s = Updater.state;
-        String current = "Kurulu sürüm: " + Updater.installed(this).versionName;
-        set(updateTitle, s == Updater.AVAILABLE ? "Yeni sürüm hazır: " + Updater.version
-                : s == Updater.DOWNLOADING ? "İndiriliyor: %" + Updater.percent
-                : s == Updater.INSTALLING ? "Kurulum açılıyor"
-                : s == Updater.CURRENT ? "Uygulama güncel"
-                : s == Updater.ERROR ? "Güncelleme yapılamadı" : "Denetleniyor…");
-        set(updateDetail, s == Updater.AVAILABLE && !Updater.notes.isEmpty() ? Updater.notes + "\n" + current
-                : s == Updater.INSTALLING ? "Açılan pencerede kurulumu onayla."
-                : s == Updater.ERROR ? Updater.error + "\n" + current : current);
+        String current = getString(R.string.installed, Updater.installed(this).versionName);
+        set(updateTitle, s == Updater.AVAILABLE ? getString(R.string.version_ready, Updater.version)
+                : s == Updater.DOWNLOADING ? getString(R.string.up_downloading, getString(R.string.percent, Updater.percent))
+                : s == Updater.INSTALLING ? getString(R.string.up_installing)
+                : s == Updater.CURRENT ? getString(R.string.up_current)
+                : s == Updater.ERROR ? getString(R.string.up_failed) : getString(R.string.up_checking));
+        set(updateDetail, s == Updater.AVAILABLE && !Updater.notes.isEmpty() ? (Lang.locale(this).getLanguage().equals(Lang.ENGLISH)
+                        ? Updater.notesEn : Updater.notes) + "\n" + current
+                : s == Updater.INSTALLING ? getString(R.string.up_confirm)
+                : s == Updater.ERROR ? Updater.error.in(this) + "\n" + current : current);
         if (s == shownUpdate) return;
         shownUpdate = s;
         updateAction.removeAllViews();
         if (s == Updater.AVAILABLE || s == Updater.INSTALLING)
-            updateAction.addView(ui.card(R.drawable.ic_update, "İndir ve kur", null, Ui.ACCENT, v -> update()), ui.fill(0));
+            updateAction.addView(ui.card(R.drawable.ic_update, getString(R.string.up_install), null, Ui.ACCENT, v -> update()), ui.fill(0));
         else if (s == Updater.CURRENT || s == Updater.ERROR)
-            updateAction.addView(ui.card(R.drawable.ic_sync, "Yeniden denetle", null, Ui.ACCENT,
+            updateAction.addView(ui.card(R.drawable.ic_sync, getString(R.string.up_again), null, Ui.ACCENT,
                     v -> Updater.check(this, false)), ui.fill(0));
     }
 
@@ -819,7 +838,7 @@ public class MainActivity extends Activity {
         if (!getPackageManager().canRequestPackageInstalls()) {
             Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", getPackageName(), null));
             if (i.resolveActivity(getPackageManager()) != null) {
-                Toast.makeText(this, "Önce bu izni aç, sonra geri dönüp yeniden dokun.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, R.string.up_source, Toast.LENGTH_LONG).show();
                 openFirst(i);
                 return;
             }
@@ -838,12 +857,12 @@ public class MainActivity extends Activity {
             show(PREVIEW);
             return;
         }
-        set(updateBadge, Updater.state == Updater.AVAILABLE ? "Yeni sürüm: " + Updater.version : "");
-        boolean running = SyncService.running, idle = SyncService.title.isEmpty();
-        set(title, idle ? "Hazır" : SyncService.title);
-        set(detail, !idle ? SyncService.detail
-                : isCar() ? "Araçta olmayan şarkılar telefondan kopyalanır."
-                : "Hotspot'u aç, aracı ona bağla, sonra EŞİTLE'ye dokun.");
+        set(updateBadge, Updater.state == Updater.AVAILABLE ? getString(R.string.new_version_short, Updater.version) : "");
+        boolean running = SyncService.running, idle = SyncService.title == null;
+        set(title, idle ? getString(R.string.ready) : SyncService.title.in(this));
+        Lang.Say more = SyncService.detail;
+        set(detail, !idle && more != null ? more.in(this) : getString(isCar() ? R.string.ready_car : R.string.ready_phone));
+        renderStatus();
         button.setState(running, SyncService.success, SyncService.percent);
         if (wasRunning && !running) countSongs();
         if (running) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -872,7 +891,7 @@ public class MainActivity extends Activity {
                 return;
             } catch (ActivityNotFoundException | SecurityException ignored) { }
         }
-        Toast.makeText(this, "Ayar ekranı açılamadı; cihaz ayarlarından aç.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, R.string.open_failed, Toast.LENGTH_LONG).show();
     }
 
     private LinearLayout page(boolean horizontal) {
@@ -922,10 +941,12 @@ public class MainActivity extends Activity {
         }
         if (screen == PICKER) {
             if (goUp()) return;
-            if (SyncService.folder(this) != null) {
-                show(HOME);
-                return;
-            }
+            show(SyncService.folder(this) != null ? HOME : ROLE);
+            return;
+        }
+        if (screen == PERMISSION) {
+            show(ROLE);
+            return;
         }
         super.onBackPressed();
     }
@@ -933,7 +954,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (hotspotOpened != null) askHotspot();
         if (screen == PERMISSION && hasPermission()) next(); // izin ayarlardan verilmiş olabilir
         if (button != null || updateTitle != null) {
             handler.removeCallbacks(refresh);

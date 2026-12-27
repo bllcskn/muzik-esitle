@@ -3,8 +3,8 @@
      Daha yenisinde multimedyada bulunmayabilecek özel bir ayar ekranı gerekir. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="tr.muzikesitle"
-    android:versionCode="8"
-    android:versionName="1.7">
+    android:versionCode="9"
+    android:versionName="1.8">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29" />
 
@@ -20,7 +20,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <application
-        android:label="Müzik Eşitle"
+        android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:requestLegacyExternalStorage="true"
