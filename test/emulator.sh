@@ -69,7 +69,7 @@ if [ "$MODE" = arac ]; then
   adb shell content call --method scan_volume --uri content://media --arg external_primary; sleep 5
   adb shell content query --uri content://media/external/audio/media --projection _data:title:artist:duration || true
   adb shell svc wifi enable; sleep 8; adb shell ip route; adb shell dumpsys connectivity | grep -i 'WIFI' | head -3 || true
-  adb shell am start -W -n $PKG/.MainActivity; shot 1-cihaz 4
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $PKG/.MainActivity; shot 1-cihaz 4
   tap "Car head unit"; shot 2-izin 3
   tap Continue; shot 2-izin2 3; tap Allow; shot 3-klasor 4
   tap "Parent folder"; shot 4-ust
@@ -89,11 +89,11 @@ if [ "$MODE" = arac ]; then
   cmp "pc/Uzun Yol.flac" "got/Rock/Uzun Yol.flac"; test ! -e got/Rock/yol.mp3; test -e "got/Rock/01 - Yıldızlar.lrc"; test ! -e "got/Rock/Deneme Grubu - Yildizlarin Altinda.mp3"
   cat got/Listem.m3u8; grep -qx "Rock/Uzun Yol.flac" got/Listem.m3u8; grep -qx "/storage/emulated/0/Download/k.m4a" got/Listem.m3u8
 else
-  adb push pc/. /sdcard/Music/; adb shell content call --method scan_volume --uri content://media --arg external_primary; sleep 5; adb shell am start -W -n $PKG/.MainActivity; shot 1-cihaz 4
+  adb push pc/. /sdcard/Music/; adb shell content call --method scan_volume --uri content://media --arg external_primary; sleep 5; adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $PKG/.MainActivity; shot 1-cihaz 4
   tap Phone; shot 2-izin 3
-  tap Continue; shot 2-izin2 3; tap Allow; shot 2-izin3 3; DENEME="1 1" tap Allow || true; shot 3-klasor 3
+  tap Continue; shot 2-izin2 3; tap Allow; shot 2-izin3 3; DENEME="1 1 1" tap Allow; shot 3-klasor 3
   tap "Select this folder"; shot 4-hazir 4
-  tap SYNC; shot 5-bekliyor 3
+  tap SYNC; shot 5-bekliyor 3; adb shell cmd statusbar expand-notifications; shot 5-bildirim 3; adb shell cmd statusbar collapse; sleep 1
   adb forward tcp:47321 tcp:47321; rm -rf car; mkdir car; cp pc/ortak.mp3 car/
   java -cp build/t tr.muzikesitle.core.Cli pull car > build/pull.txt & S=$!
   for i in 1 2 3 4 5 6; do shot 6-gonder-$i 0; done
