@@ -92,7 +92,7 @@ final class Ui {
         r.addView(icon(iconRes, color == ACCENT ? FG : ACCENT, car ? 62 : 32));
         LinearLayout texts = column();
         texts.setPadding(px(16), 0, px(8), 0);
-        TextView t = text(title, car ? (title.length() > 20 ? 16 : 23) : 17, FG, true);
+        TextView t = text(title, car ? 23 : 17, FG, true);
         t.setMaxLines(1);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setTag("title");
