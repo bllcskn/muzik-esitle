@@ -1,0 +1,60 @@
+12-27 18:31:21.686   559   864 D ShortcutService: handlePackageUpdateFinished: tr.muzikesitle user=0
+12-27 18:31:21.686   559   864 D ShortcutService: rescanPackageIfNeeded 0@tr.muzikesitle, forceRescan=true , isNewApp=true
+12-27 18:31:21.686   559   864 D ShortcutService: Package tr.muzikesitle has 0 manifest shortcut(s), and 0 share target(s)
+12-27 18:31:21.686  1688  1688 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.686  3063  3063 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.687  1313  1313 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.687  3148  3148 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.687  1588  1588 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.688  3718  3718 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.688  2881  2881 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.690  1074  1074 D CarrierSvcBindHelper: onPackageUpdateFinished: tr.muzikesitle
+12-27 18:31:21.690  1407  1407 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.691   906   906 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.692  4353  4353 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.694  1074  1074 D CarrierSvcBindHelper: onPackageModified: tr.muzikesitle
+12-27 18:31:21.694   909   909 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.694  1950  1950 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.695  1008  1008 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.696  1530  1530 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.696  1072  1072 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.697  2852  2852 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.733  1742  1742 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.738   909   909 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: tr.muzikesitle, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-27 18:31:21.750   559   559 I Telecom : CarModeTracker: Package tr.muzikesitle is not tracked.: SSH.oR@AP8🔒
+12-27 18:31:21.757   559   594 I ActivityManager: Start proc 5007:tr.muzikesitle/u0a209 for broadcast {tr.muzikesitle/tr.muzikesitle.Updater$Result}
+12-27 18:31:21.759  1074  1287 D ImsResolver: maybeAddedImsService, packageName: tr.muzikesitle
+12-27 18:31:21.765   559   686 W PackageConfigPersister: App-specific configuration not found for packageName: tr.muzikesitle and userId: 0
+12-27 18:31:21.768  5007  5007 I tr.muzikesitle: Using CollectorTypeCMC GC.
+12-27 18:31:21.768  5007  5007 W tr.muzikesitle: Unexpected CPU variant for x86: x86_64.
+12-27 18:31:21.768  5007  5007 W tr.muzikesitle: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-27 18:31:21.769  5007  5007 E tr.muzikesitle: Not starting debugger since process cannot load the jdwp agent.
+12-27 18:31:21.772  1074  1074 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.783   909   909 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.807   559   559 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.807   559   559 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.914  1074  1074 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:21.919  5007  5007 D nativeloader: Configuring clns-7 for other apk /data/app/~~6nDI8WKNbmfIYGvzu2MHtA==/tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==/base.apk. target_sdk_version=29, uses_libraries=, library_path=/data/app/~~6nDI8WKNbmfIYGvzu2MHtA==/tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/tr.muzikesitle
+12-27 18:31:22.054  1465  1465 I AiAiEcho: AppFetcherImpl onPackageChanged tr.muzikesitle.
+12-27 18:31:22.055  1465  4712 I AiAiEcho: AppIndexer Package:[tr.muzikesitle] UserProfile:[0] Enabled:[true].
+12-27 18:31:22.055  1465  4712 I AiAiEcho: AppFetcherImplV2 updateApps package:[tr.muzikesitle], userId:[0], reason:[package is updated.].
+12-27 18:31:22.086  1439  1439 I MediaProvider: Invalidating LocalCallingIdentity cache for package tr.muzikesitle. Reason: package android.intent.action.PACKAGE_REMOVED
+12-27 18:31:22.106  1353  1353 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:22.108  1353  1353 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:22.145  1153  1153 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:22.147  1153  1153 D ActivityThread: Package [tr.muzikesitle] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-27 18:31:22.246   559  1791 W WindowManager: Exception thrown during dispatchAppVisibility Window{d9d8fc8 u0 tr.muzikesitle/tr.muzikesitle.MainActivity EXITING}
+12-27 18:31:22.276  1153  1187 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[tr.muzikesitle]
+12-27 18:31:22.359   559   575 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~aiCE1aZOW__13TBWyDBASg==/tr.muzikesitle-5Ij_rLvZuxAQ_rop3A7t6A==/base.apk' with 1 weak references
+12-27 18:31:22.362  1200  5046 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) tr.muzikesitle
+12-27 18:31:22.366  1200  5032 I FontLog : Package tr.muzikesitle has no metadata [CONTEXT service_id=132 ]
+12-27 18:31:22.698  1407  5036 W SQLiteLog: (28) double-quoted string literal: "tr.muzikesitle"
+12-27 18:31:31.967   559   659 D ActivityManager: freezing 5007 tr.muzikesitle
+12-27 18:31:32.428  4981  4983 I artd    : Dex parent of /data/app/~~6nDI8WKNbmfIYGvzu2MHtA==/tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==/base.apk is not writable: Permission denied
+12-27 18:31:32.428  4981  4983 I artd    : GetBestInfo checking odex in dalvik-cache (/data/dalvik-cache/x86_64/data@app@~~6nDI8WKNbmfIYGvzu2MHtA==@tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==@base.apk@classes.dex)
+12-27 18:31:32.428  4981  4983 I artd    : Loading /data/dalvik-cache/x86_64/data@app@~~6nDI8WKNbmfIYGvzu2MHtA==@tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==@base.apk@classes.dex with executable: 0
+12-27 18:31:32.428  4981  4983 I artd    : OatFileAssistant test for existing oat file /data/dalvik-cache/x86_64/data@app@~~6nDI8WKNbmfIYGvzu2MHtA==@tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==@base.apk@classes.dex: File /data/dalvik-cache/x86_64/data@app@~~6nDI8WKNbmfIYGvzu2MHtA==@tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==@base.apk@classes.vdex does not exist.
+12-27 18:31:32.428  4981  4983 I artd    : GetBestInfo checking odex next to the dex file (/data/app/~~6nDI8WKNbmfIYGvzu2MHtA==/tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==/oat/x86_64/base.odex)
+12-27 18:31:32.428  4981  4983 I artd    : Loading /data/app/~~6nDI8WKNbmfIYGvzu2MHtA==/tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==/oat/x86_64/base.odex with executable: 0
+12-27 18:31:32.429  4981  4983 I artd    : Successfully loaded /data/app/~~6nDI8WKNbmfIYGvzu2MHtA==/tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==/oat/x86_64/base.odex with executable: 0
+12-27 18:31:32.429  4981  4983 I artd    : /data/app/~~6nDI8WKNbmfIYGvzu2MHtA==/tr.muzikesitle-cdCvfNOh8vro_ZSVX_1q1Q==/oat/x86_64/base.odex is kOatUpToDate with filter verify
