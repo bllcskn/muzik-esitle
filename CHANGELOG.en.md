@@ -2,6 +2,11 @@
 
 [Türkçe](CHANGELOG.md)
 
+## 1.9 (2026-12-27)
+
+- Language selection moved to its own submenu in Settings.
+- Settings in the car are shown in a single, simpler column.
+
 ## 1.8 (2026-12-27)
 
 - The app is available in Turkish and English. It follows the system language, which can be changed in Settings.

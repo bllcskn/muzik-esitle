@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.en.md)
 
+## 1.9 (27.12.2026)
+
+- Dil seçimi, Ayarlar içinde kendi alt menüsüne taşındı.
+- Araçtaki ayarlar tek sütunda, daha sade görünüyor.
+
 ## 1.8 (27.12.2026)
 
 - Uygulama Türkçe ve İngilizce kullanılabiliyor. Sistem diliyle açılıyor, dil Ayarlar'dan değiştirilebiliyor.

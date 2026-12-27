@@ -47,7 +47,7 @@ import tr.muzikesitle.core.Plan;
 import tr.muzikesitle.core.Report;
 
 public class MainActivity extends Activity {
-    private static final int ROLE = 0, PERMISSION = 1, PICKER = 2, HOME = 3, UPDATES = 4, SETTINGS = 5, PREVIEW = 6, HISTORY = 7;
+    private static final int ROLE = 0, PERMISSION = 1, PICKER = 2, HOME = 3, UPDATES = 4, SETTINGS = 5, PREVIEW = 6, HISTORY = 7, LANGUAGE = 8;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
@@ -98,7 +98,8 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Ui.BG);
         if (saved == null) Updater.check(this, true);
         next();
-        if (saved != null && screen == HOME && saved.getInt("ekran") == SETTINGS) show(SETTINGS); // dil değişti
+        int before = saved == null ? HOME : saved.getInt("ekran");
+        if (screen == HOME && (before == SETTINGS || before == LANGUAGE)) show(before); // dil değişti
         // Araçta uygulamayı açmak yeterli: telefonu beklemeye kendisi başlar.
         if (saved == null && screen == HOME && isCar() && !SyncService.running) start();
     }
@@ -128,6 +129,7 @@ public class MainActivity extends Activity {
         else if (s == SETTINGS) buildSettings();
         else if (s == PREVIEW) buildPreview();
         else if (s == HISTORY) buildHistory();
+        else if (s == LANGUAGE) buildLanguage();
         else buildHome();
     }
 
@@ -531,16 +533,15 @@ public class MainActivity extends Activity {
     private void buildSettings() {
         LinearLayout first = ui.column(), second = ui.column();
         if (isCar()) {
-            language(first);
-            section(second, getString(R.string.app));
             File folder = SyncService.folder(this);
             LinearLayout target = ui.status(R.drawable.ic_folder, folder.getName(), getString(R.string.change), v -> {
                 if (!busy()) openPicker();
             });
             ui.setStatus(target, folder.isDirectory() ? Ui.GREEN : Ui.RED_DOT,
                     getString(folder.isDirectory() ? R.string.target_ok : R.string.folder_gone));
-            second.addView(target, ui.fill(8));
-            updateCard(second);
+            first.addView(target, ui.fill(16));
+            languageCard(first);
+            updateCard(first);
         } else {
             final Prefs p = new Prefs(this);
             final Options o = p.get();
@@ -559,17 +560,18 @@ public class MainActivity extends Activity {
             section(second, getString(R.string.app));
             second.addView(ui.card(R.drawable.ic_history, getString(R.string.history), getString(R.string.history_sub), Ui.PANEL,
                     v -> show(HISTORY)), ui.fill(8));
+            languageCard(second);
             updateCard(second);
             second.addView(ui.card(R.drawable.ic_phone, getString(R.string.device_type), getString(R.string.phone), Ui.PANEL,
                     v -> { if (!busy()) show(ROLE); }), ui.fill(8));
-            language(second);
         }
 
         LinearLayout root = page(false);
         root.addView(header(getString(R.string.settings), () -> show(HOME)));
         ScrollView s = new ScrollView(this);
-        LinearLayout body = ui.wide ? ui.row() : ui.column();
-        if (ui.wide) {
+        boolean split = ui.wide && !isCar(); // araçta üç kart var, tek sütun yeter
+        LinearLayout body = split ? ui.row() : ui.column();
+        if (split) {
             body.setGravity(Gravity.TOP);
             body.addView(first, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
@@ -596,18 +598,29 @@ public class MainActivity extends Activity {
                 : getString(R.string.version, Updater.installed(this).versionName), Ui.PANEL, v -> show(UPDATES)), ui.fill(8));
     }
 
-    private void language(LinearLayout parent) {
-        section(parent, getString(R.string.language));
+    private void languageCard(LinearLayout parent) {
+        String shown = Lang.locale(this).getLanguage().equals(Lang.TURKISH) ? "Türkçe" : "English";
+        parent.addView(ui.card(R.drawable.ic_language, getString(R.string.language), Lang.chosen(this).equals(Lang.SYSTEM)
+                ? getString(R.string.lang_system) + " · " + shown : shown, Ui.PANEL, v -> show(LANGUAGE)), ui.fill(8));
+    }
+
+    private void buildLanguage() {
+        LinearLayout root = page(false);
+        root.addView(header(getString(R.string.language), () -> show(SETTINGS)));
+        LinearLayout list = ui.column();
         String[] codes = {Lang.SYSTEM, Lang.TURKISH, Lang.ENGLISH};
         String[] names = {getString(R.string.lang_system), "Türkçe", "English"};
         for (int i = 0; i < codes.length; i++) {
             final String code = codes[i];
-            parent.addView(ui.choice(names[i], "", Lang.chosen(this).equals(code), v -> {
+            list.addView(ui.choice(names[i], "", Lang.chosen(this).equals(code), v -> {
                 if (Lang.chosen(this).equals(code)) return;
                 Lang.choose(this, code);
                 recreate();
-            }), ui.fill(8));
+            }), ui.fill(i == 0 ? 16 : 8));
         }
+        ScrollView s = new ScrollView(this);
+        s.addView(list);
+        root.addView(s, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
     }
 
     private void priority(LinearLayout parent, Prefs p, int value, String title, String sub) {
@@ -927,7 +940,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (screen == UPDATES || screen == HISTORY) {
+        if (screen == UPDATES || screen == HISTORY || screen == LANGUAGE) {
             show(SETTINGS);
             return;
         }

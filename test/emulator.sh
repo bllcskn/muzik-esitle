@@ -55,7 +55,7 @@ surum() { # yerel güncelleme sunucusuna bakan deneme derlemesi: kod ad çıktı
   sed -i 's#https://github[^"]*#http://10.0.2.2:8000/#' build/k/src/tr/muzikesitle/Updater.java
   sed -i "s/versionCode=\"[0-9]*\"/versionCode=\"$1\"/; s/versionName=\"[^\"]*\"/versionName=\"$2\"/; s/<application/<application android:usesCleartextTraffic=\"true\"/" build/k/AndroidManifest.xml
   build/k/build.sh >/dev/null; mkdir -p "$(dirname "$3")"; cp build/k/MuzikEsitle.apk "$3"; }
-surum 9 1.8 build/a.apk; surum 99 9.9 build/www/yeni.apk
+surum 10 1.9 build/a.apk; surum 99 9.9 build/www/yeni.apk
 printf '{"versionCode":99,"versionName":"9.9","apk":"yeni.apk","sha256":"%s","notes":"Deneme notu.","notesEn":"Test note."}' "$(sha256sum build/www/yeni.apk | cut -d' ' -f1)" > build/www/surum.json
 adb install -r build/a.apk
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
@@ -103,11 +103,11 @@ fi
 python3 -m http.server 8000 -d build/www >/dev/null 2>&1 & sleep 1
 if [ "$MODE" = telefon ]; then
   tap Settings; shot 8-ayarlar; tap "High quality"; tap "Recent syncs"; tap "~added"; shot 8-gecmis; tap Back
-  tap Türkçe; shot 9-ayarlar 3; tap Geri; shot 9-ev 3
+  tap Language; shot 9-dil; tap Türkçe; shot 9-dil-tr 3; tap Geri; shot 9-ayarlar; tap Geri; shot 9-ev 3
   adb root; sleep 4; adb shell cmd wifi start-softap Deneme wpa2 deneme1234 || true
   sleep 8; adb shell dumpsys activity broadcasts | grep -A3 'WIFI_AP_STATE_CHANGED' | head -8 || true; shot 9-hotspot-acik; adb shell cmd wifi stop-softap || true; shot 9-hotspot-kapali 6
 else
-  tap Settings; tap Türkçe; shot 9-ayarlar 3; tap Geri; shot 9-ev 3
+  tap Settings; tap Language; shot 9-dil; tap Türkçe; shot 9-dil-tr 3; tap Geri; shot 9-ayarlar; tap Geri; shot 9-ev 3
   adb shell svc wifi disable; shot 9-wifi-kapali 5; adb shell svc wifi enable; shot 9-wifi-acik 12
 fi
 tap Ayarlar; tap "Uygulama güncellemeleri"; shot 9-guncelleme 4
