@@ -13,7 +13,7 @@ sed -i '/hw.lcd/d;/hw.initialOrientation/d;/hw.ramSize/d;/hw.keyboard=/d' "$CFG"
 printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=3072\nhw.keyboard=yes\n' $W $H $D >> "$CFG"
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >build/emu.log 2>&1 &
 timeout 400 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
-adb shell input keyevent 82; sleep 15
+adb shell input keyevent 82; adb shell settings put global hide_error_dialogs 1; sleep 15
 javac -encoding UTF-8 -d build/t src/tr/muzikesitle/core/*.java test/tr/muzikesitle/core/*.java
 trap 'adb exec-out screencap -p > "$SHOTS/$MODE-son.png" || true; adb logcat -d | grep -E "AndroidRuntime|muzikesitle" | tail -60 > "$SHOTS/$MODE-log.txt" || true; adb emu kill || true' EXIT
 

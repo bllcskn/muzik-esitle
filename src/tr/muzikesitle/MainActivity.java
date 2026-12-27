@@ -484,7 +484,7 @@ public class MainActivity extends Activity {
             handler.post(() -> {
                 folderDot = songs < 0 ? Ui.RED_DOT : Ui.GREEN;
                 folderText = songs < 0 ? getString(R.string.folder_gone)
-                        : getString(car ? R.string.target_ok : R.string.source_ok) + " · " + count(R.plurals.songs, songs);
+                        : getString(car ? R.string.target_ok : R.string.source_ok) + (car ? "\n" : " · ") + count(R.plurals.songs, songs);
             });
         }).start();
     }
@@ -717,12 +717,12 @@ public class MainActivity extends Activity {
     }
 
     private String describe(Plan.Item i) {
-        StringBuilder b = new StringBuilder(i.replaces.isEmpty() ? "" : getString(R.string.will_replace));
+        StringBuilder b = new StringBuilder();
         for (MusicFiles.Entry e : i.replaces)
             b.append(Plan.ext(e).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(this, e.size)).append(" → ");
         b.append(Plan.ext(i.song).toUpperCase(Locale.ROOT)).append(' ').append(Speed.size(this, i.song.size));
         if (!i.song.artist.isEmpty()) b.append(" · ").append(i.song.artist);
-        return b.toString();
+        return i.replaces.isEmpty() ? b.toString() : getString(R.string.will_replace, b);
     }
 
     private void cancelPreview() {

@@ -78,7 +78,7 @@
     <string name="none_selected">No songs selected</string>
     <string name="none">None</string>
     <string name="all">All</string>
-    <string name="will_replace">Replacing: </string>
+    <string name="will_replace">Replacing: %1$s</string>
     <string name="history_empty">No records yet. Syncs are listed here.</string>
     <string name="h_added">%1$d added</string>
     <string name="h_replaced">%1$d replaced</string>

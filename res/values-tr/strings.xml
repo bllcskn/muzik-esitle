@@ -78,7 +78,7 @@
     <string name="none_selected">Seçili şarkı yok</string>
     <string name="none">Hiçbiri</string>
     <string name="all">Tümü</string>
-    <string name="will_replace">Değiştirilecek: </string>
+    <string name="will_replace">Değiştirilecek: %1$s</string>
     <string name="history_empty">Henüz kayıt bulunmuyor. Eşitlemeler burada listelenir.</string>
     <string name="h_added">%1$d eklendi</string>
     <string name="h_replaced">%1$d değiştirildi</string>
